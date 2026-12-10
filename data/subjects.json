@@ -13,6 +13,7 @@
   {"id":"dart","name":"Dart","icon":"Dt","category":"Programming","available":false},
   {"id":"bash","name":"Bash","icon":"$","category":"Programming","available":false},
   {"id":"typescript","name":"TypeScript","icon":"TS","category":"Web","available":false},
+  {"id":"howto","name":"How To","icon":"?","category":"Reference","available":false},
   {"id":"html","name":"HTML","icon":"H5","category":"Web","available":false},
   {"id":"css","name":"CSS","icon":"CS","category":"Web","available":false},
   {"id":"javascript","name":"JavaScript","icon":"JS","category":"Web","available":false},

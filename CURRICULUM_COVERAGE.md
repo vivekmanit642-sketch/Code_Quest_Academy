@@ -8,6 +8,8 @@ The C curriculum manifest defines 10 chapters and the concepts listed below.
 - C for-loop educational execution trace
 - C quiz and independent practice workspace
 - Searchable and collapsible C concept tree
+- Ten practical-question slots for the For Loop master concept
+- Five-question original for-loop assessment
 
 ## Manifest Covered
 - Getting started and program structure

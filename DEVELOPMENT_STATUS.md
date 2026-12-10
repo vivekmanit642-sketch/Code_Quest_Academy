@@ -15,6 +15,11 @@
 - Browser-local progress, export-ready architecture and deep-link hashes.
 - C curriculum manifest validated with 69 concepts across 10 chapters.
 - JavaScript and JSON validation passed after the UI upgrade.
+- Primary subject navigation updated with W3Schools-style names and separated engineering labs.
+- Practical-question selector added to the For Loop master concept.
+- Three-level theory depth and English/Hindi/bilingual controls added.
+- Seven-panel educational simulation laboratory added for the C for-loop concept.
+- Five-question loop quiz and browser Print-to-PDF lesson view added.
 
 ## Verified
 - JavaScript syntax passed `node --check` for the application and test script.

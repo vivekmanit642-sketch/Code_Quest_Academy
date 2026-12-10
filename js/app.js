@@ -2,6 +2,7 @@ const state = {
   subjects: [], course: null, lesson: null, subjectId: "c",
   activeTab: "game", difficulty: 1, mistakes: 3, wrong: 0,
   selected: [], bank: [], restarts: 0, score: 0, completed: new Set(), curriculum: null,
+  questionIndex: 0, theoryDepth: "intermediate", language: "en",
   tabStates: {}, simIndex: 0, simTimer: null
 };
 
@@ -26,7 +27,7 @@ async function fetchJson(path) {
 function renderSubjects(filter = "") {
   const list = document.querySelector("#subject-list");
   list.textContent = "";
-  const navigationOrder = ["c","cpp","python","java","csharp","php","r","go","rust","kotlin","swift","dart","bash","typescript","html","css","javascript","sql","mongodb","ai","ml","dl","datascience","git","docker","linux","cloud"];
+  const navigationOrder = ["html","css","javascript","sql","python","java","php","w3css","c","cpp","csharp","howto","bootstrap","react","mysql","jquery","excel","xml","django","numpy","pandas","node","dsa","typescript","angular","angularjs","git","postgresql","mongodb","aspnet","ai","r","go","kotlin","swift","sass","vue","genai","scipy","aws","cyber","datascience","bash","rust"];
   const visibleSubjects = navigationOrder.map(id => state.subjects.find(subject => subject.id === id)).filter(Boolean);
   state.subjects
     .filter(subject => visibleSubjects.includes(subject) && subject.name.toLowerCase().includes(filter.toLowerCase()))
@@ -89,6 +90,7 @@ function renderProgramOptions(chapter, lessonId) {
 
 function loadLesson(lesson) {
   state.lesson = lesson;
+  state.questionIndex = 0;
   state.selected = [];
   state.wrong = 0;
   state.score = 0;
@@ -97,6 +99,8 @@ function loadLesson(lesson) {
   stopSimulation();
   document.querySelector("#lesson-number").textContent = `PROGRAM ${lesson.number}`;
   document.querySelector("#lesson-title").textContent = lesson.title;
+  renderQuestionSelector();
+  renderBreadcrumb();
   renderGame();
   renderTheory();
   renderSimulation();
@@ -104,6 +108,49 @@ function loadLesson(lesson) {
   renderQuiz();
   renderBook();
   updateHashLink();
+}
+
+function getPracticalQuestions() {
+  if (Array.isArray(state.lesson?.practicalQuestions) && state.lesson.practicalQuestions.length) return state.lesson.practicalQuestions;
+  return [
+    {id:"q1",title:"Print numbers from 1 to 5",objective:"Use a counted for loop.",status:"verified"},
+    {id:"q2",title:"Print even numbers",objective:"Update a loop by two.",status:"planned"},
+    {id:"q3",title:"Calculate a natural-number sum",objective:"Accumulate repeated values.",status:"planned"},
+    {id:"q4",title:"Generate a multiplication table",objective:"Combine outer and inner loop values.",status:"planned"},
+    {id:"q5",title:"Calculate factorial",objective:"Multiply values through a loop.",status:"planned"},
+    {id:"q6",title:"Generate a star pattern",objective:"Use nested loops for rows and columns.",status:"planned"},
+    {id:"q7",title:"Track filled bottles",objective:"Simulate a production counter.",status:"planned"},
+    {id:"q8",title:"Create an attendance report",objective:"Count present and absent records.",status:"planned"},
+    {id:"q9",title:"Calculate weekly sales",objective:"Accumulate seven sales values.",status:"planned"},
+    {id:"q10",title:"Generate a number pattern",objective:"Control row and column values.",status:"planned"}
+  ];
+}
+
+function renderQuestionSelector() {
+  const select = document.querySelector("#question-select");
+  if (!select) return;
+  select.textContent = "";
+  getPracticalQuestions().forEach((question,index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = `Q${String(index+1).padStart(2,"0")} · ${question.title}${question.status === "planned" ? " · Planned" : ""}`;
+    select.appendChild(option);
+  });
+  select.value = String(state.questionIndex);
+  select.onchange = event => {
+    state.questionIndex = Number(event.target.value);
+    renderBreadcrumb();
+    const question = getPracticalQuestions()[state.questionIndex];
+    if (question) document.querySelector("#lesson-title").textContent = question.title;
+  };
+}
+
+function renderBreadcrumb() {
+  const subject = state.subjects.find(item => item.id === state.subjectId);
+  const chapter = state.course?.chapters?.find(item => item.id === document.querySelector("#chapter-select")?.value);
+  const question = getPracticalQuestions()[state.questionIndex];
+  document.querySelector("#lesson-breadcrumb").innerHTML =
+    `${escapeHtml(subject?.name || "")} <span>›</span> ${escapeHtml(chapter?.title || "")} <span>›</span> <strong>${escapeHtml(question?.title || state.lesson?.title || "")}</strong>`;
 }
 
 function bindGlobalEvents() {
@@ -140,9 +187,9 @@ function bindGlobalEvents() {
   });
   document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => switchTab(tab.dataset.tab)));
   document.querySelector("#theme-toggle").addEventListener("click", toggleTheme);
-  document.querySelector("#language-toggle").addEventListener("click", () => {
-    const button = document.querySelector("#language-toggle");
-    button.textContent = button.textContent === "EN" ? "हि" : "EN";
+  document.querySelector("#language-toggle").addEventListener("change", event => {
+    state.language = event.target.value;
+    renderTheory();
   });
   document.querySelector("#fullscreen-toggle").addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
   document.querySelector("#progress-open").addEventListener("click", openDashboard);
@@ -444,35 +491,88 @@ function flowchartSvg(concept) {
 
 function renderTheory() {
   const lesson = state.lesson;
+  const depthText = {
+    basic:"A for loop repeats one action a known number of times. A bottle-filling machine can fill one bottle, update the counter, then repeat until the selected number is reached.",
+    intermediate:"A for loop combines initialization, condition checking and update in one statement. Initialization runs once, the condition controls repetition, and the update runs after each body execution.",
+    advanced:"The loop is equivalent to initialization followed by repeated condition checks and state updates. For integer i, cost is linear in the number of iterations; changing i by larger increments changes the iteration count."
+  };
+  const english = depthText[state.theoryDepth];
+  const hindi = "for लूप ज्ञात पुनरावृत्ति संख्या के लिए एक क्रिया को बार-बार चलाता है। पहले i को प्रारंभ करें, शर्त जांचें, और प्रत्येक पुनरावृत्ति के बाद i बढ़ाएं।";
+  const content = state.language === "hi" ? `<div class="bilingual-block hindi">${hindi}</div>` :
+    state.language === "bilingual" ? `<div class="theory-bilingual"><div class="bilingual-block">${english}</div><div class="bilingual-block hindi">${hindi}</div></div>` :
+    `<p>${english}</p>`;
   document.querySelector("#theory-panel").innerHTML = `
-    <article class="theory-card"><div class="theory-hero"><div><p class="problem-title">Illustrated theory · ${escapeHtml(lesson.concept)}</p><h2>01 — Understanding ${escapeHtml(lesson.concept)}</h2><p>A for loop repeats a defined block of instructions while a control variable follows a predictable sequence. It is useful when the number of repetitions is known.</p></div><div class="theory-illustration"><svg width="220" height="150" viewBox="0 0 220 150" role="img" aria-label="Loop visual"><circle cx="38" cy="75" r="20" fill="#2563eb"/><path d="M75 75H160" stroke="#64748b" stroke-width="5" marker-end="url(#arrow2)"/><defs><marker id="arrow2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker></defs><rect x="164" y="45" width="42" height="60" rx="6" fill="#dcfce7" stroke="#16a34a"/><text x="185" y="80" text-anchor="middle" font-size="12">Repeat</text></svg></div></div>
-    <div class="theory-grid"><section class="theory-section"><h3>02 — Real-life story</h3><p>Climbing five steps is a repeated action: move to the next step, count it, and stop after the fifth step.</p></section><section class="theory-section"><h3>03 — Working principle</h3><ol><li>Initialize</li><li>Check condition</li><li>Execute</li><li>Update</li></ol></section><section class="theory-section"><h3>10 — Complete program</h3><pre><code>${escapeHtml(lesson.code)}</code></pre></section></div></article>`;
+    <div class="theory-toolbar"><label>Theory <select id="theory-depth"><option value="basic">Basic</option><option value="intermediate" ${state.theoryDepth==="intermediate"?"selected":""}>Intermediate</option><option value="advanced" ${state.theoryDepth==="advanced"?"selected":""}>Advanced</option></select></label></div>
+    <article class="theory-card"><div class="theory-hero"><div><p class="problem-title">Illustrated theory · ${escapeHtml(lesson.concept)}</p><h2>01 — Understanding ${escapeHtml(lesson.concept)}</h2>${content}</div><div class="theory-illustration"><svg width="220" height="150" viewBox="0 0 220 150" role="img" aria-label="Bottle filling loop"><circle cx="38" cy="75" r="20" fill="#2563eb"/><path d="M75 75H160" stroke="#64748b" stroke-width="5" marker-end="url(#arrow2)"/><defs><marker id="arrow2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker></defs><rect x="164" y="45" width="42" height="60" rx="6" fill="#dcfce7" stroke="#16a34a"/><text x="185" y="80" text-anchor="middle" font-size="12">Repeat</text></svg></div></div>
+    <div class="theory-grid"><section class="theory-section"><h3>02 — Real-life story</h3><p>An automatic bottle-filling machine fills one bottle, updates the completed counter, and repeats until the target is reached.</p></section><section class="theory-section"><h3>03 — Working principle</h3><ol><li>Initialize i</li><li>Check i <= 5</li><li>Fill and print i</li><li>Update i</li></ol></section><section class="theory-section"><h3>10 — Complete program</h3><pre><code>${escapeHtml(lesson.code)}</code></pre></section></div></article>`;
+  document.querySelector("#theory-depth")?.addEventListener("change", event => {
+    state.theoryDepth = event.target.value;
+    renderTheory();
+  });
 }
 
 function renderSimulation() {
   const lesson = state.lesson;
   document.querySelector("#simulation-panel").innerHTML = `
-    <article class="simulation-card"><div class="panel-head"><h3>Live execution visualization</h3><span class="pill" id="sim-step">Step 1</span></div>
-      <div class="simulation-stage"><div class="simulation-code" id="simulation-code">${lesson.lines.map((line,i)=>`<div data-sim-line="${i}" class="${i===0?"active-line":""}">${i+1}. ${escapeHtml(line||" ")}</div>`).join("")}</div><div class="simulation-vars" id="simulation-vars"></div></div>
-      <div class="simulation-controls"><button class="action-btn primary" id="sim-run">▶ Run</button><button class="action-btn" id="sim-prev">‹ Previous</button><button class="action-btn" id="sim-next">Next ›</button><button class="action-btn" id="sim-reset">↻ Reset</button></div>
-      <p style="font-size:11px;color:var(--muted)">Educational simulation — not output from an actual compiler.</p></article>`;
+    <article class="simulation-card"><div class="panel-head"><h3>Live execution laboratory</h3><span class="pill" id="sim-step">Step 1</span></div>
+      <div class="simulation-lab">
+        <section class="simulation-panel"><h3>A · Input Parameters</h3><div class="simulation-panel-body"><label>Number of bottles<br><input id="bottle-count" type="number" min="1" max="10" value="5"></label><label>Speed<br><input id="sim-speed" type="range" min="300" max="1800" value="900"></label></div></section>
+        <section class="simulation-panel simulation-code-panel"><h3>B · Active Source Code</h3><div id="simulation-code" class="simulation-panel-body simulation-code">${lesson.lines.map((line,i)=>`<div data-sim-line="${i}" class="${i===0?"active-line":""}">${i+1}. ${escapeHtml(line||" ")}</div>`).join("")}</div></section>
+        <section class="simulation-panel simulation-main"><h3>C · Bottle-Filling Visualization</h3><div id="bottle-grid" class="simulation-panel-body loop-bottles"></div></section>
+        <section class="simulation-panel"><h3>D · Variable and Memory Table</h3><div id="simulation-vars" class="simulation-panel-body"></div></section>
+        <section class="simulation-panel simulation-flow"><h3>E · Execution Flowchart</h3><div class="simulation-panel-body">${flowchartSvg(lesson.concept)}</div></section>
+        <section class="simulation-panel simulation-output"><h3>F · Output Terminal</h3><pre id="simulation-output" class="simulation-panel-body practice-output"></pre></section>
+        <section class="simulation-panel simulation-trace"><h3>G · Execution Trace</h3><div id="simulation-trace" class="simulation-panel-body"></div></section>
+      </div>
+      <div class="simulation-controls"><button class="action-btn primary" id="sim-run">▶ Run</button><button class="action-btn" id="sim-pause">Ⅱ Pause</button><button class="action-btn" id="sim-prev">‹ Previous</button><button class="action-btn" id="sim-next">Next ›</button><button class="action-btn" id="sim-reset">↻ Reset</button></div>
+      <p style="font-size:11px;color:var(--muted)">Educational simulation — not output from an actual C compiler.</p></article>`;
   renderSimStep();
   document.querySelector("#sim-run").addEventListener("click", runSimulation);
+  document.querySelector("#sim-pause").addEventListener("click", () => stopSimulation());
+  document.querySelector("#bottle-count").addEventListener("change", () => {stopSimulation();state.simIndex=0;renderSimStep();});
   document.querySelector("#sim-prev").addEventListener("click", () => {state.simIndex=Math.max(0,state.simIndex-1);renderSimStep();});
-  document.querySelector("#sim-next").addEventListener("click", () => {state.simIndex=Math.min(lesson.simulation.length-1,state.simIndex+1);renderSimStep();});
+  document.querySelector("#sim-next").addEventListener("click", () => {
+    const count=document.querySelector("#bottle-count")?Math.max(1,Math.min(10,Number(document.querySelector("#bottle-count").value)||5)):5;
+    const length=lesson.id==="c-loop"?count+2:lesson.simulation.length;
+    state.simIndex=Math.min(length-1,state.simIndex+1);renderSimStep();
+  });
   document.querySelector("#sim-reset").addEventListener("click", () => {stopSimulation();state.simIndex=0;renderSimStep();});
 }
 
 function renderSimStep() {
   const lesson = state.lesson;
-  const step = lesson.simulation[state.simIndex];
+  const countInput = document.querySelector("#bottle-count");
+  const count = countInput ? Math.max(1, Math.min(10, Number(countInput.value)||5)) : 5;
+  const customSteps = Array.from({length: count+2}, (_,index) => {
+    if (index === 0) return {line:3,vars:{i:"undefined"},message:"Start main()"};
+    if (index === count+1) return {line:5,vars:{i:"out of range"},message:`Stop after ${count} bottles`};
+    return {line:5,vars:{i:index},message:`Fill bottle ${index}`};
+  });
+  const step = (lesson.id === "c-loop" ? customSteps : lesson.simulation)[state.simIndex];
   if (!step) return;
   document.querySelectorAll("[data-sim-line]").forEach(line => line.classList.toggle("active-line", Number(line.dataset.simLine) === step.line));
   document.querySelector("#sim-step").textContent = `Step ${state.simIndex+1}`;
   document.querySelector("#simulation-vars").innerHTML = `<strong>${escapeHtml(step.message)}</strong>${Object.entries(step.vars).map(([key,value])=>`<div class="var-row"><span>${escapeHtml(key)}</span><strong>${escapeHtml(String(value))}</strong></div>`).join("")}`;
+  const grid=document.querySelector("#bottle-grid");
+  if(grid) grid.innerHTML=Array.from({length:count},(_,i)=>`<div class="bottle ${typeof step.vars.i==="number"&&i+1<=step.vars.i?"filled":""}"></div>`).join("");
+  document.querySelector("#simulation-output").textContent=typeof step.vars.i==="number"?Array.from({length:step.vars.i},(_,i)=>i+1).join("\n"):"";
+  document.querySelector("#simulation-trace").textContent=`Step ${state.simIndex+1}: ${step.message}`;
 }
 
-function runSimulation() { stopSimulation(); state.simIndex=0; renderSimStep(); state.simTimer=setInterval(()=>{if(state.simIndex>=state.lesson.simulation.length-1)return stopSimulation();state.simIndex++;renderSimStep();},900); }
+function runSimulation() {
+  stopSimulation();
+  const countInput=document.querySelector("#bottle-count");
+  const count=countInput?Math.max(1,Math.min(10,Number(countInput.value)||5)):5;
+  const length=state.lesson.id==="c-loop"?count+2:state.lesson.simulation.length;
+  state.simIndex=0;
+  renderSimStep();
+  const speed=document.querySelector("#sim-speed")?Number(document.querySelector("#sim-speed").value):900;
+  state.simTimer=setInterval(()=>{
+    if(state.simIndex>=length-1)return stopSimulation();
+    state.simIndex++;
+    renderSimStep();
+  },speed);
+}
 function stopSimulation() { if (state.simTimer) clearInterval(state.simTimer); state.simTimer=null; }
 
 function renderPractice() {
@@ -484,23 +584,37 @@ function renderPractice() {
 }
 
 function renderQuiz() {
-  const quiz = state.lesson.quiz;
-  document.querySelector("#quiz-panel").innerHTML = `<article class="quiz-card"><p class="problem-title">Knowledge check</p><h2>${escapeHtml(quiz.question)}</h2><div id="quiz-options" class="quiz-options">${quiz.options.map((option,i)=>`<button class="quiz-option" data-answer="${i}">${String.fromCharCode(65+i)}. ${escapeHtml(option)}</button>`).join("")}</div><div id="quiz-feedback" class="mentor-message"></div></article>`;
-  document.querySelectorAll("[data-answer]").forEach(button => button.addEventListener("click",()=>answerQuiz(Number(button.dataset.answer))));
+  const source = state.lesson.quiz;
+  const quizzes = [
+    source,
+    {question:"Which loop part runs only once?",options:["Condition","Initialization","Update","Loop body"],answer:1,explanation:"The initialization expression runs once before the loop starts."},
+    {question:"What happens after the loop body when i++ is used?",options:["i is reset","i is checked before increment","i increases by 1","The program stops"],answer:2,explanation:"i++ increases i by one after the loop body."},
+    {question:"When does for (i = 1; i <= 5; i++) stop?",options:["When i is 5","When i becomes 6","Before i is 1","Never"],answer:1,explanation:"The condition becomes false when i is 6."},
+    {question:"True or false: the update step initializes i.",options:["True","False"],answer:1,explanation:"Initialization creates or assigns i before the loop; the update changes i after each iteration."}
+  ];
+  document.querySelector("#quiz-panel").innerHTML = `<article class="quiz-card"><p class="problem-title">Knowledge check · ${quizzes.length} questions</p><div id="quiz-list">${quizzes.map((quiz,index)=>`<section style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px"><h2>${index+1}. ${escapeHtml(quiz.question)}</h2><div class="quiz-options">${quiz.options.map((option,i)=>`<button class="quiz-option" data-quiz="${index}" data-answer="${i}">${String.fromCharCode(65+i)}. ${escapeHtml(option)}</button>`).join("")}</div><div id="quiz-feedback-${index}" class="mentor-message"></div></section>`).join("")}</div></article>`;
+  document.querySelectorAll("[data-quiz]").forEach(button => button.addEventListener("click",()=>answerQuiz(Number(button.dataset.quiz),Number(button.dataset.answer))));
 }
 
-function answerQuiz(answer) {
-  const quiz=state.lesson.quiz;
-  document.querySelectorAll("[data-answer]").forEach(button=>{
+function answerQuiz(quizIndex,answer) {
+  const source=state.lesson.quiz;
+  const quizzes=[source,{question:"",options:["Condition","Initialization","Update","Loop body"],answer:1,explanation:"The initialization expression runs once before the loop starts."},{question:"",options:["i is reset","i is checked before increment","i increases by 1","The program stops"],answer:2,explanation:"i++ increases i by one after the loop body."},{question:"",options:["When i is 5","When i becomes 6","Before i is 1","Never"],answer:1,explanation:"The condition becomes false when i is 6."},{question:"",options:["True","False"],answer:1,explanation:"Initialization creates or assigns i before the loop; the update changes i after each iteration."}];
+  const quiz=quizzes[quizIndex];
+  document.querySelectorAll(`[data-quiz="${quizIndex}"]`).forEach(button=>{
     const index=Number(button.dataset.answer);
     button.classList.toggle("correct",index===quiz.answer);
     if(index===answer&&index!==quiz.answer) button.classList.add("wrong");
   });
-  document.querySelector("#quiz-feedback").textContent=`${answer===quiz.answer?"Correct. ":"Not quite. "}${quiz.explanation}`;
+  document.querySelector(`#quiz-feedback-${quizIndex}`).textContent=`${answer===quiz.answer?"Correct. ":"Not quite. "}${quiz.explanation}`;
 }
 
 function renderBook() {
-  document.querySelector("#book-panel").innerHTML = `<article class="book-card"><div class="panel-head"><h3>Related Book View</h3><span class="pill">PDF unavailable</span></div><div class="book-placeholder"><div><div style="font-size:34px">▤</div><strong>No associated PDF has been provided</strong><p>Add a licensed PDF in assets/books and map it in the lesson JSON.</p></div></div></article>`;
+  const lesson=state.lesson;
+  document.querySelector("#book-panel").innerHTML = `<article class="book-card"><div class="panel-head"><h3>Illustrated Lesson Resource</h3><span class="pill">Print to PDF</span></div><div class="print-actions"><button class="action-btn primary" id="print-pdf">Print / Save as PDF</button><button class="action-btn" id="zoom-pdf-out">− Zoom</button><button class="action-btn" id="zoom-pdf-in">+ Zoom</button></div><div id="pdf-preview" class="pdf-preview"><p class="problem-title">CODE QUEST ACADEMY · For Loop</p><h2>${escapeHtml(lesson.title)}</h2><h3>01 · Concept Story</h3><p>An automatic bottle-filling machine repeats one operation until the target number of filled bottles is reached.</p><h3>02 · Working Principle</h3><p>Initialize i, check i <= 5, execute the loop body, then update i by one.</p><h3>03 · Algorithm</h3><ol>${lesson.algorithm.map(step=>`<li>${escapeHtml(step)}</li>`).join("")}</ol><h3>04 · Verified Program</h3><pre><code>${escapeHtml(lesson.code)}</code></pre><h3>05 · Expected Output</h3><pre><code>${escapeHtml(lesson.output)}</code></pre></div><p style="font-size:12px;color:var(--muted)">This is an accurate browser Print-to-PDF resource. No authorized original book PDF is linked.</p></article>`;
+  document.querySelector("#print-pdf").addEventListener("click",()=>window.print());
+  let scale=1;
+  document.querySelector("#zoom-pdf-in").addEventListener("click",()=>{scale=Math.min(1.4,scale+.1);document.querySelector("#pdf-preview").style.transform=`scale(${scale})`;document.querySelector("#pdf-preview").style.transformOrigin="top left";});
+  document.querySelector("#zoom-pdf-out").addEventListener("click",()=>{scale=Math.max(.7,scale-.1);document.querySelector("#pdf-preview").style.transform=`scale(${scale})`;document.querySelector("#pdf-preview").style.transformOrigin="top left";});
 }
 
 function renderComingSoon(subject) {

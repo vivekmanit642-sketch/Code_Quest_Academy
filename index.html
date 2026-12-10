@@ -21,7 +21,7 @@
     </label>
     <div class="header-actions">
       <button id="theme-toggle" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">◐</button>
-      <button id="language-toggle" class="icon-btn" title="Language" aria-label="Language">EN</button>
+      <label class="language-select" title="Language"><span class="sr-only">Language</span><select id="language-toggle" aria-label="Language"><option value="en">English</option><option value="hi">हिंदी</option><option value="bilingual">EN + हिंदी</option></select></label>
       <button id="progress-open" class="icon-btn" title="Student progress" aria-label="Student progress">♟</button>
       <button id="fullscreen-toggle" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">⛶</button>
     </div>
@@ -59,9 +59,11 @@
     </aside>
 
     <section class="lesson-area">
+      <nav id="lesson-breadcrumb" class="lesson-breadcrumb" aria-label="Breadcrumb"></nav>
       <div class="lesson-toolbar">
         <div class="lesson-meta"><span id="lesson-number">PROGRAM 01</span><h2 id="lesson-title">Hello World</h2></div>
         <div class="toolbar-controls">
+          <label>Question <select id="question-select"></select></label>
           <label>Difficulty <select id="difficulty-select"><option value="1">1 · Beginner</option><option value="2">2 · Easy</option><option value="3">3 · Medium</option><option value="4">4 · Hard</option><option value="5">5 · Expert</option></select></label>
           <label>Mistakes <select id="mistake-select"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
         </div>
