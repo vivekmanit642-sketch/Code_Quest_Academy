@@ -2,7 +2,10 @@
 
 ## Completed
 - Responsive application shell and sticky subject navigation.
-- Master subject catalog with clear Coming Soon entries.
+- Master subject catalog with unavailable courses isolated from the primary navigation.
+- Complete C concept manifest across 10 chapters.
+- Searchable, expandable curriculum sidebar with mobile drawer behavior.
+- Four separated game panels: algorithm, flowchart, code bank and code editor.
 - Modular JSON course loading for C, Python and MATLAB.
 - C for-loop, Python for-loop and MATLAB sine-wave lessons.
 - Code arrangement game, five difficulty selectors, mistakes, XP and mentor feedback.
@@ -10,6 +13,8 @@
 - Illustrated theory, execution-style simulation, practice editor, quiz and PDF placeholder.
 - Light/dark theme, language control, fullscreen and progress dashboard.
 - Browser-local progress, export-ready architecture and deep-link hashes.
+- C curriculum manifest validated with 69 concepts across 10 chapters.
+- JavaScript and JSON validation passed after the UI upgrade.
 
 ## Verified
 - JavaScript syntax passed `node --check` for the application and test script.

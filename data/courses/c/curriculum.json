@@ -1,0 +1,94 @@
+{
+  "subjectId":"c",
+  "chapters":[
+    {"id":"getting-started","title":"01. Getting Started","concepts":[
+      {"id":"c-introduction","title":"Introduction to C","description":"Understand C as a general-purpose compiled language used for systems and embedded software."},
+      {"id":"c-installation","title":"Installation and Setup","description":"Install a C compiler and editor, then prepare a local development environment."},
+      {"id":"c-compilation","title":"Compilation and Execution","description":"Learn preprocessing, compilation, assembly and linking."},
+      {"id":"c-program-structure","title":"Program Structure","description":"Identify headers, main(), statements and return values."},
+      {"id":"c-syntax","title":"Syntax and Statements","description":"Use C syntax, statements and semicolons correctly."},
+      {"id":"c-output","title":"Output with printf","description":"Format text and values using standard output."},
+      {"id":"c-comments","title":"Comments","description":"Document code with line and block comments."}
+    ]},
+    {"id":"variables-types","title":"02. Variables and Data Types","concepts":[
+      {"id":"c-variables","title":"Variables","description":"Declare, initialize and update variables."},
+      {"id":"c-constants","title":"Constants","description":"Use const, literals and symbolic constants."},
+      {"id":"c-data-types","title":"Data Types","description":"Choose integer, floating-point and character types."},
+      {"id":"c-format-specifiers","title":"Format Specifiers","description":"Match format specifiers to C data types."},
+      {"id":"c-type-conversion","title":"Type Conversion","description":"Understand implicit and explicit conversions."},
+      {"id":"c-boolean","title":"Boolean Values","description":"Represent truth values using comparisons and <stdbool.h>."},
+      {"id":"c-fixed-width","title":"Fixed-width Integers","description":"Use exact-width integer types from <stdint.h>."}
+    ]},
+    {"id":"operators-control","title":"03. Operators and Decisions","concepts":[
+      {"id":"c-operators","title":"Arithmetic Operators","description":"Calculate values with arithmetic operators."},
+      {"id":"c-relational","title":"Relational Operators","description":"Compare values and produce Boolean results."},
+      {"id":"c-logical","title":"Logical Operators","description":"Combine conditions with &&, || and !."},
+      {"id":"c-bitwise","title":"Bitwise Operators","description":"Manipulate individual bits with C bitwise operators."},
+      {"id":"c-if-else","title":"If Else","description":"Select one of several execution paths."},
+      {"id":"c-switch","title":"Switch","description":"Dispatch execution to matching case labels."}
+    ]},
+    {"id":"loops","title":"04. Loops","concepts":[
+      {"id":"c-while","title":"While Loop","description":"Repeat statements while a condition remains true."},
+      {"id":"c-do-while","title":"Do While Loop","description":"Execute a loop body once before checking a condition."},
+      {"id":"c-for","title":"For Loop","concept":"For Loop","lessonId":"c-loop","description":"Use initialization, condition and update in a counted loop."},
+      {"id":"c-nested-loops","title":"Nested Loops","description":"Repeat an inner loop for every outer-loop iteration."},
+      {"id":"c-break","title":"Break and Continue","description":"Exit a loop or skip the remainder of an iteration."},
+      {"id":"c-patterns","title":"Pattern Programming","description":"Use nested loops to build text patterns."}
+    ]},
+    {"id":"arrays-strings","title":"05. Arrays and Strings","concepts":[
+      {"id":"c-arrays","title":"Arrays","description":"Store indexed elements of the same type."},
+      {"id":"c-multidimensional","title":"Multidimensional Arrays","description":"Represent tables using row and column indices."},
+      {"id":"c-searching","title":"Searching","description":"Find values with linear and binary search."},
+      {"id":"c-sorting","title":"Sorting","description":"Arrange array elements with selection and bubble-style logic."},
+      {"id":"c-strings","title":"Strings","description":"Represent text as character arrays terminated by '\\u0000'."},
+      {"id":"c-string-functions","title":"String Functions","description":"Use length, copy, concatenation and comparison functions safely."},
+      {"id":"c-user-input","title":"User Input","description":"Read input safely and validate it."}
+    ]},
+    {"id":"pointers-memory","title":"06. Pointers and Memory","concepts":[
+      {"id":"c-addresses","title":"Memory Addresses","description":"Understand symbolic addresses and indirection."},
+      {"id":"c-pointers","title":"Pointers","description":"Store addresses and access referenced values."},
+      {"id":"c-pointer-arithmetic","title":"Pointer Arithmetic","description":"Move pointers through compatible array elements."},
+      {"id":"c-null","title":"NULL Pointers","description":"Handle absent addresses and prevent invalid dereferences."},
+      {"id":"c-dynamic-memory","title":"Dynamic Memory","description":"Allocate memory for data created at runtime."},
+      {"id":"c-malloc","title":"malloc","description":"Allocate an uninitialized memory block."},
+      {"id":"c-calloc","title":"calloc","description":"Allocate initialized memory for an array."},
+      {"id":"c-realloc","title":"realloc","description":"Resize an allocated memory block safely."},
+      {"id":"c-free","title":"free","description":"Release allocated memory and avoid dangling pointers."}
+    ]},
+    {"id":"functions","title":"07. Functions","concepts":[
+      {"id":"c-functions","title":"Functions","description":"Divide a program into reusable operations."},
+      {"id":"c-parameters","title":"Function Parameters","description":"Pass values and arrays to functions."},
+      {"id":"c-return-values","title":"Return Values","description":"Return calculated results to the caller."},
+      {"id":"c-scope","title":"Scope and Lifetime","description":"Distinguish local, global and static variables."},
+      {"id":"c-recursion","title":"Recursion","description":"Solve problems through functions that call themselves."},
+      {"id":"c-function-pointers","title":"Function Pointers","description":"Store addresses of functions and call them indirectly."},
+      {"id":"c-callbacks","title":"Callbacks","description":"Pass a function pointer to customize behavior."},
+      {"id":"c-math","title":"Math Functions","description":"Use functions from the C math library."}
+    ]},
+    {"id":"structures-files","title":"08. Structures and Files","concepts":[
+      {"id":"c-structures","title":"Structures","description":"Group related values of different types."},
+      {"id":"c-nested-structures","title":"Nested Structures","description":"Combine structures inside other structures."},
+      {"id":"c-unions","title":"Unions","description":"Share storage among alternative member values."},
+      {"id":"c-enumerations","title":"Enumerations","description":"Name integer constants as meaningful states."},
+      {"id":"c-typedef","title":"typedef","description":"Create readable aliases for existing types."},
+      {"id":"c-file-handling","title":"File Handling","description":"Open, read, write and close files safely."}
+    ]},
+    {"id":"advanced","title":"09. Advanced C","concepts":[
+      {"id":"c-error-handling","title":"Error Handling","description":"Inspect return values and error indicators."},
+      {"id":"c-debugging","title":"Debugging","description":"Trace incorrect behavior and verify corrected execution."},
+      {"id":"c-validation","title":"Input Validation","description":"Reject invalid input and prevent unsafe assumptions."},
+      {"id":"c-date-time","title":"Date and Time","description":"Represent and format calendar values."},
+      {"id":"c-random","title":"Random Numbers","description":"Generate pseudo-random values for simulations."},
+      {"id":"c-macros","title":"Macros","description":"Define reusable replacement text with the preprocessor."},
+      {"id":"c-header-files","title":"Header Files","description":"Share declarations and organize interfaces."},
+      {"id":"c-storage-classes","title":"Storage Classes","description":"Control scope, lifetime and linkage."},
+      {"id":"c-cli","title":"Command-Line Arguments","description":"Pass arguments to a program through argc and argv."}
+    ]},
+    {"id":"projects","title":"10. Projects and Reference","concepts":[
+      {"id":"c-mini-projects","title":"Mini Projects","description":"Build small programs that combine multiple C concepts."},
+      {"id":"c-real-life","title":"Real-Life Applications","description":"Explore C in embedded systems, operating systems and tools."},
+      {"id":"c-practice","title":"Practice Questions","description":"Work through original practical programming questions."},
+      {"id":"c-reference","title":"Quick Reference","description":"Review syntax, functions and common data types."}
+    ]}
+  ]
+}

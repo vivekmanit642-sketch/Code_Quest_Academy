@@ -30,15 +30,25 @@
   <nav class="subject-nav" aria-label="Subjects">
     <button id="subject-left" class="nav-arrow" aria-label="Scroll subjects left">‹</button>
     <div id="subject-list" class="subject-list"></div>
+    <button id="engineering-menu" class="engineering-menu" title="Engineering labs">Engineering Labs ▾</button>
     <button id="subject-right" class="nav-arrow" aria-label="Scroll subjects right">›</button>
   </nav>
 
   <main class="workspace">
-    <aside class="course-sidebar">
+    <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Open curriculum">☰ Curriculum</button>
+    <aside class="course-sidebar" id="course-sidebar">
+      <div class="sidebar-mobile-head"><strong>Curriculum</strong><button id="sidebar-close" class="icon-btn" aria-label="Close curriculum">×</button></div>
       <div class="course-heading">
         <span id="subject-icon" class="subject-icon">C</span>
         <div><span id="course-kicker">Programming Language</span><h1 id="subject-title">C Programming</h1></div>
       </div>
+      <label class="concept-search">Search concepts
+        <input id="concept-search" type="search" placeholder="Search this course">
+      </label>
+      <div id="curriculum-tree" class="curriculum-tree"></div>
+      <div class="concept-nav"><button id="concept-prev" class="action-btn">‹ Previous</button><button id="concept-next" class="action-btn">Next ›</button></div>
+      <div class="course-progress"><div><span>Course progress</span><strong id="course-progress">0%</strong></div><div class="progress-track"><span id="course-progress-bar"></span></div></div>
+      <!-- Compatibility selectors remain for deep-link support. -->
       <label class="select-label" for="chapter-select">Chapter
         <select id="chapter-select"></select>
       </label>

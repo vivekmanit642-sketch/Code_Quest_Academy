@@ -1,7 +1,7 @@
 const state = {
   subjects: [], course: null, lesson: null, subjectId: "c",
   activeTab: "game", difficulty: 1, mistakes: 3, wrong: 0,
-  selected: [], bank: [], restarts: 0, score: 0, completed: new Set(),
+  selected: [], bank: [], restarts: 0, score: 0, completed: new Set(), curriculum: null,
   tabStates: {}, simIndex: 0, simTimer: null
 };
 
@@ -26,12 +26,14 @@ async function fetchJson(path) {
 function renderSubjects(filter = "") {
   const list = document.querySelector("#subject-list");
   list.textContent = "";
+  const navigationOrder = ["c","cpp","python","java","csharp","php","r","go","rust","kotlin","swift","dart","bash","typescript","html","css","javascript","sql","mongodb","ai","ml","dl","datascience","git","docker","linux","cloud"];
+  const visibleSubjects = navigationOrder.map(id => state.subjects.find(subject => subject.id === id)).filter(Boolean);
   state.subjects
-    .filter(subject => subject.name.toLowerCase().includes(filter.toLowerCase()))
+    .filter(subject => visibleSubjects.includes(subject) && subject.name.toLowerCase().includes(filter.toLowerCase()))
     .forEach(subject => {
       const button = document.createElement("button");
-      button.className = `subject-btn${subject.id === state.subjectId ? " active" : ""}${subject.available ? "" : " coming"}`;
-      button.innerHTML = `<span aria-hidden="true">${subject.icon}</span>&nbsp; ${subject.name}${subject.available ? "" : " · Soon"}`;
+      button.className = `subject-btn${subject.id === state.subjectId ? " active" : ""}`;
+      button.innerHTML = `<span aria-hidden="true">${subject.icon}</span>&nbsp; ${subject.name}`;
       button.addEventListener("click", () => {
         if (!subject.available) {
           state.subjectId = subject.id;
@@ -57,6 +59,7 @@ async function selectSubject(subjectId, chapterId, lessonId, updateHash = true) 
   document.querySelector("#subject-icon").textContent = subject.icon;
   document.querySelector("#course-kicker").textContent = subject.category;
   renderSubjects(document.querySelector("#global-search").value);
+  await renderCurriculum(subjectId);
 
   const chapterSelect = document.querySelector("#chapter-select");
   chapterSelect.textContent = "";
@@ -106,6 +109,19 @@ function loadLesson(lesson) {
 function bindGlobalEvents() {
   document.querySelector("#subject-left").addEventListener("click", () => scrollSubjects(-420));
   document.querySelector("#subject-right").addEventListener("click", () => scrollSubjects(420));
+  document.querySelector("#engineering-menu").addEventListener("click", () => {
+    const names = ["MATLAB","Digital Image Processing","Verilog","VLSI","Arduino","IoT","Digital Electronics"];
+    const choice = prompt("Select Engineering Lab:\n" + names.join("\n"));
+    if (!choice) return;
+    const subject = state.subjects.find(item => item.name.toLowerCase() === choice.trim().toLowerCase()) ||
+      {id:"engineering",name:choice.trim(),icon:"Lab",category:"Engineering"};
+    renderComingSoon(subject);
+  });
+  document.querySelector("#sidebar-toggle")?.addEventListener("click", () => document.querySelector("#course-sidebar").classList.add("open"));
+  document.querySelector("#sidebar-close")?.addEventListener("click", () => document.querySelector("#course-sidebar").classList.remove("open"));
+  document.querySelector("#concept-search")?.addEventListener("input", event => renderCurriculumTree(event.target.value));
+  document.querySelector("#concept-prev")?.addEventListener("click", () => navigateConcept(-1));
+  document.querySelector("#concept-next")?.addEventListener("click", () => navigateConcept(1));
   document.querySelector("#global-search").addEventListener("input", event => renderSubjects(event.target.value));
   document.querySelector("#chapter-select").addEventListener("change", event => {
     const chapter = state.course.chapters.find(item => item.id === event.target.value);
@@ -141,6 +157,72 @@ function bindGlobalEvents() {
 
 function scrollSubjects(amount) { document.querySelector("#subject-list").scrollBy({left:amount,behavior:"smooth"}); }
 
+async function renderCurriculum(subjectId) {
+  if (subjectId !== "c") {
+    state.curriculum = null;
+    document.querySelector("#curriculum-tree").innerHTML = `<div style="font-size:12px;color:var(--muted);padding:10px 6px">Verified curriculum is available for C. Other courses are planned.</div>`;
+    return;
+  }
+  try {
+    state.curriculum = await fetchJson("data/courses/c/curriculum.json");
+    renderCurriculumTree();
+  } catch (error) {
+    document.querySelector("#curriculum-tree").innerHTML = `<div style="font-size:12px;color:var(--red);padding:10px 6px">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+function renderCurriculumTree(filter = "") {
+  const tree = document.querySelector("#curriculum-tree");
+  if (!tree || !state.curriculum) return;
+  const query = filter.trim().toLowerCase();
+  tree.textContent = "";
+  state.curriculum.chapters.forEach((chapter, chapterIndex) => {
+    const concepts = chapter.concepts.filter(concept => !query || concept.title.toLowerCase().includes(query));
+    if (!concepts.length) return;
+    const section = document.createElement("div");
+    section.className = `chapter${chapterIndex === 0 ? " open" : ""}`;
+    section.innerHTML = `<button class="chapter-row">${escapeHtml(chapter.title)}<span>⌄</span></button><div class="concept-list"></div>`;
+    const list = section.querySelector(".concept-list");
+    concepts.forEach(concept => {
+      const button = document.createElement("button");
+      button.className = `concept-button${state.lesson?.concept === concept.title ? " active" : ""}`;
+      button.textContent = concept.title;
+      button.addEventListener("click", () => {
+        section.classList.add("open");
+        if (concept.lessonId && state.course?.chapters?.[0]?.lessons?.find(lesson => lesson.id === concept.lessonId)) {
+          loadLesson(state.course.chapters[0].lessons.find(lesson => lesson.id === concept.lessonId));
+        } else {
+          renderConceptPlaceholder(concept);
+        }
+        document.querySelector("#course-sidebar").classList.remove("open");
+      });
+      list.appendChild(button);
+    });
+    section.querySelector(".chapter-row").addEventListener("click", () => section.classList.toggle("open"));
+    tree.appendChild(section);
+  });
+}
+
+function navigateConcept(direction) {
+  if (!state.curriculum) return;
+  const concepts = state.curriculum.chapters.flatMap(chapter => chapter.concepts);
+  const currentIndex = concepts.findIndex(concept => concept.title === state.lesson?.concept);
+  const nextIndex = Math.max(0, Math.min(concepts.length - 1, (currentIndex < 0 ? 0 : currentIndex) + direction));
+  const concept = concepts[nextIndex];
+  if (!concept) return;
+  if (concept.lessonId && state.course?.chapters?.[0]?.lessons?.find(lesson => lesson.id === concept.lessonId)) {
+    loadLesson(state.course.chapters[0].lessons.find(lesson => lesson.id === concept.lessonId));
+  } else renderConceptPlaceholder(concept);
+  renderCurriculumTree(document.querySelector("#concept-search")?.value || "");
+}
+
+function renderConceptPlaceholder(concept) {
+  document.querySelector("#lesson-number").textContent = "C CONCEPT";
+  document.querySelector("#lesson-title").textContent = concept.title;
+  document.querySelector("#game-panel").innerHTML = `<article class="theory-card"><p class="problem-title">Original practical concept</p><h2>${escapeHtml(concept.title)}</h2><p>${escapeHtml(concept.description)}</p><p style="color:var(--muted)">Verified program, quiz and complete simulation content are planned for this concept.</p></article>`;
+  switchTab("game");
+}
+
 function switchTab(tabName) {
   state.activeTab = tabName;
   document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === tabName));
@@ -155,25 +237,37 @@ function renderGame() {
   const progress = lesson.lines ? Math.round(state.selected.length / lesson.lines.filter(Boolean).length * 100) : 0;
   panel.innerHTML = `
     <div class="game-layout">
-      <article class="lesson-card">
-        <p class="problem-title">Problem statement</p><p class="question">${escapeHtml(lesson.question)}</p>
-        <div class="algorithm"><p class="problem-title">Step-by-step algorithm</p><ol>${lesson.algorithm.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div>
-        <div class="flowchart">${flowchartSvg(lesson.concept)}</div>
-      </article>
-      <article class="game-card">
-        <div class="panel-head"><h3>Arrange the Code</h3><div class="status-pills"><span class="pill danger">♥ ${lives} lives</span><span class="pill">↻ ${state.restarts}</span><span class="pill score">${state.score} XP</span></div></div>
-        <div class="game-body">
-          <div class="code-bank"><h4>Random Code Bank</h4><div id="token-bank" class="token-bank"></div></div>
-          <div class="code-editor"><h4>Student Code Editor <span id="arrange-progress">${progress}%</span></h4><div id="editor-box" class="editor-box"></div>
-            <div class="editor-actions"><button class="action-btn" data-game-action="undo">↶ Undo</button><button class="action-btn" data-game-action="restart">↻ Restart</button><button class="action-btn" data-game-action="hint">💡 Hint</button><button class="action-btn primary" data-game-action="run">▶ Run</button></div>
-          </div>
-        </div>
-      </article>
+      <div class="game-column left-column">
+        <article class="lesson-card algorithm-panel">
+          <div class="game-panel-head"><h3>01 · Algorithm</h3><button class="collapse-btn" aria-label="Collapse algorithm">−</button></div>
+          <p class="problem-title">Problem statement</p><p class="question">${escapeHtml(lesson.question)}</p>
+          <div class="algorithm"><ol>${lesson.algorithm.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div>
+        </article>
+        <article class="lesson-card flowchart-panel">
+          <div class="game-panel-head"><h3>02 · Flowchart</h3><button class="collapse-btn" aria-label="Collapse flowchart">−</button></div>
+          <div class="flowchart">${flowchartSvg(lesson.concept)}</div>
+        </article>
+      </div>
+      <div class="game-column right-column">
+        <article class="game-card code-bank-panel">
+          <div class="game-panel-head"><h3>03 · Random Code Bank</h3><div class="status-pills"><span class="pill danger">♥ ${lives}</span><span class="pill">↻ ${state.restarts}</span><span class="pill score">${state.score} XP</span></div></div>
+          <div id="token-bank" class="token-bank"></div>
+        </article>
+        <article class="game-card code-editor-panel">
+          <div class="game-panel-head"><h3>04 · Student Code Editor</h3><span class="pill" id="arrange-progress">${progress}%</span></div>
+          <div id="editor-box" class="editor-box"></div>
+          <div class="editor-actions"><button class="action-btn" data-game-action="undo">↶ Undo</button><button class="action-btn" data-game-action="restart">↻ Restart</button><button class="action-btn" data-game-action="hint">💡 Hint</button><button class="action-btn primary" data-game-action="run">▶ Run Simulation</button></div>
+        </article>
+      </div>
     </div>
     <div class="mentor"><div class="mentor-avatar">${mentorSvg("welcome")}</div><div class="mentor-copy"><div class="mentor-name">Dr. Vivek Tiwari — Your Virtual Programming Mentor</div><div id="mentor-message" class="mentor-message">Welcome! First understand the logic, then arrange the code.</div></div><div class="mentor-controls"><button id="mentor-speak" title="Speak">🔊</button></div></div>`;
   buildTokens();
   renderEditor();
   panel.querySelectorAll("[data-game-action]").forEach(button => button.addEventListener("click", () => gameAction(button.dataset.gameAction)));
+  panel.querySelectorAll(".collapse-btn").forEach(button => button.addEventListener("click", () => {
+    const card = button.closest(".lesson-card");
+    card.classList.toggle("collapsed");
+  }));
   panel.querySelector("#mentor-speak")?.addEventListener("click", speakMentor);
 }
 

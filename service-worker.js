@@ -1,4 +1,4 @@
-const CACHE="code-quest-v1";
+const CACHE="code-quest-v2";
 const CORE=["./","./index.html","./css/main.css","./js/app.js","./data/subjects.json"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE))));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key))))));

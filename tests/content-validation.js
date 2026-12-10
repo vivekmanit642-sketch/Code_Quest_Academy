@@ -32,3 +32,16 @@ for (const id of availableIds) {
 
 if (failures) process.exit(1);
 console.log(`PASS: ${availableIds.length} available course files validated`);
+
+const curriculumFile = path.join(root,"data","courses","c","curriculum.json");
+if (!fs.existsSync(curriculumFile)) {
+  console.error("FAIL: C curriculum manifest is missing");
+  process.exit(1);
+}
+const curriculum = JSON.parse(fs.readFileSync(curriculumFile,"utf8"));
+if (!Array.isArray(curriculum.chapters) || curriculum.chapters.length < 10) {
+  console.error("FAIL: C curriculum manifest is incomplete");
+  process.exit(1);
+}
+const conceptCount = curriculum.chapters.reduce((total,chapter)=>total+chapter.concepts.length,0);
+console.log(`PASS: C curriculum manifest validated with ${conceptCount} concepts`);
