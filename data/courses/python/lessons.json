@@ -1,0 +1,6 @@
+{
+  "subject":{"id":"python","title":"Python","icon":"Py","category":"Programming Language","description":"Learn Python by arranging logic, tracing variables and running focused examples."},
+  "chapters":[{"id":"basics","title":"Python Basics","lessons":[
+    {"id":"python-loop","number":"02","title":"Print 1 to 5 Using For Loop","concept":"For Loop","question":"Arrange the Python program that prints the numbers 1 to 5.","algorithm":["Start the program","Create a range from 1 to 5","Repeat once for every value","Print the current value","Stop"],"code":"for i in range(1, 6):\n    print(i)","lines":["for i in range(1, 6):","    print(i)"],"output":"1\n2\n3\n4\n5","hints":["Python's range(1, 6) includes 1 through 5.","The print statement must be indented.","In a for loop, i changes automatically."],"quiz":{"question":"Which range prints 1 through 5?","options":["range(1, 5)","range(1, 6)","range(0, 5)","range(5)"],"answer":1,"explanation":"The stop value is excluded, so range(1, 6) produces 1 to 5."},"simulation":[{"line":1,"vars":{"i":"1"},"message":"Create values 1 through 5"},{"line":2,"vars":{"i":"1"},"message":"Print 1"},{"line":1,"vars":{"i":"2"},"message":"Next value"},{"line":2,"vars":{"i":"5"},"message":"Print 5"}]}
+  ]}]
+}

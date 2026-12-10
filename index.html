@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#2563eb">
+  <title>Code Quest Academy</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="Code Quest Academy home">
+      <span class="brand-mark">&lt;/&gt;</span>
+      <span><strong>CODE QUEST</strong><small>ACADEMY</small></span>
+    </a>
+    <div class="author">Designed &amp; Developed by<br><strong>Dr. Vivek Tiwari</strong></div>
+    <label class="global-search" aria-label="Search courses">
+      <span>⌕</span>
+      <input id="global-search" type="search" placeholder="Search courses or programs">
+    </label>
+    <div class="header-actions">
+      <button id="theme-toggle" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+      <button id="language-toggle" class="icon-btn" title="Language" aria-label="Language">EN</button>
+      <button id="progress-open" class="icon-btn" title="Student progress" aria-label="Student progress">♟</button>
+      <button id="fullscreen-toggle" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+    </div>
+  </header>
+
+  <nav class="subject-nav" aria-label="Subjects">
+    <button id="subject-left" class="nav-arrow" aria-label="Scroll subjects left">‹</button>
+    <div id="subject-list" class="subject-list"></div>
+    <button id="subject-right" class="nav-arrow" aria-label="Scroll subjects right">›</button>
+  </nav>
+
+  <main class="workspace">
+    <aside class="course-sidebar">
+      <div class="course-heading">
+        <span id="subject-icon" class="subject-icon">C</span>
+        <div><span id="course-kicker">Programming Language</span><h1 id="subject-title">C Programming</h1></div>
+      </div>
+      <label class="select-label" for="chapter-select">Chapter
+        <select id="chapter-select"></select>
+      </label>
+      <label class="select-label" for="program-select">Program
+        <select id="program-select"></select>
+      </label>
+      <div class="course-progress"><div><span>Course progress</span><strong id="course-progress">0%</strong></div><div class="progress-track"><span id="course-progress-bar"></span></div></div>
+    </aside>
+
+    <section class="lesson-area">
+      <div class="lesson-toolbar">
+        <div class="lesson-meta"><span id="lesson-number">PROGRAM 01</span><h2 id="lesson-title">Hello World</h2></div>
+        <div class="toolbar-controls">
+          <label>Difficulty <select id="difficulty-select"><option value="1">1 · Beginner</option><option value="2">2 · Easy</option><option value="3">3 · Medium</option><option value="4">4 · Hard</option><option value="5">5 · Expert</option></select></label>
+          <label>Mistakes <select id="mistake-select"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+        </div>
+      </div>
+
+      <div id="learning-tabs" class="learning-tabs" role="tablist">
+        <button class="tab active" data-tab="game" role="tab">🎮 Play Game</button>
+        <button class="tab" data-tab="theory" role="tab">📖 Illustrated Theory</button>
+        <button class="tab" data-tab="simulation" role="tab">▶ Live Simulation</button>
+        <button class="tab" data-tab="practice" role="tab">⌨ Independent Practice</button>
+        <button class="tab" data-tab="quiz" role="tab">✓ Quiz</button>
+        <button class="tab" data-tab="book" role="tab">▤ Book View</button>
+      </div>
+
+      <div id="tab-panels">
+        <section id="game-panel" class="tab-panel active"></section>
+        <section id="theory-panel" class="tab-panel"></section>
+        <section id="simulation-panel" class="tab-panel"></section>
+        <section id="practice-panel" class="tab-panel"></section>
+        <section id="quiz-panel" class="tab-panel"></section>
+        <section id="book-panel" class="tab-panel"></section>
+      </div>
+    </section>
+  </main>
+
+  <aside id="progress-drawer" class="progress-drawer" aria-hidden="true">
+    <div class="drawer-head"><div><span>STUDENT DASHBOARD</span><h2>Your progress</h2></div><button id="progress-close" class="icon-btn" aria-label="Close progress">×</button></div>
+    <div id="progress-content"></div>
+  </aside>
+  <div id="drawer-overlay" class="drawer-overlay"></div>
+
+  <footer>
+    <span>CODE QUEST ACADEMY · Learn • Visualize • Play • Execute • Master</span>
+    <span>Static educational edition · Progress is saved in this browser</span>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

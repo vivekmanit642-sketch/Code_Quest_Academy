@@ -1,0 +1,6 @@
+{
+  "subject":{"id":"matlab","title":"MATLAB","icon":"M","category":"Engineering","description":"Explore numerical and visual computing with guided MATLAB-style simulations."},
+  "chapters":[{"id":"graphics","title":"Graphs and Graphics","lessons":[
+    {"id":"matlab-sine","number":"01","title":"Sine Wave Generation","concept":"Sine Function","question":"Arrange MATLAB commands that create and plot one cycle of a sine wave.","algorithm":["Define an x interval","Calculate sine values","Create a two-dimensional plot","Add a title","Display the figure"],"code":"x = 0:0.01:2*pi;\ny = sin(x);\nplot(x, y);\ntitle('Sine Wave');","lines":["x = 0:0.01:2*pi;","y = sin(x);","plot(x, y);","title('Sine Wave');"],"output":"Educational plot: y = sin(x)","hints":["Create x using a row vector.","sin(x) applies element-by-element.","plot(x, y) uses x as the horizontal axis."],"quiz":{"question":"What is the approximate period of sin(x)?","options":["π","2π","4π","π/2"],"answer":1,"explanation":"The sine function repeats every 2π radians."},"simulation":[{"line":1,"vars":{"x":"0 to 6.28"},"message":"Create the x range"},{"line":2,"vars":{"y":"sin(x)"},"message":"Calculate sine values"},{"line":3,"vars":{"points":"629"},"message":"Plot the line"}]}
+  ]}]
+}

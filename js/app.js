@@ -1,0 +1,449 @@
+const state = {
+  subjects: [], course: null, lesson: null, subjectId: "c",
+  activeTab: "game", difficulty: 1, mistakes: 3, wrong: 0,
+  selected: [], bank: [], restarts: 0, score: 0, completed: new Set(),
+  tabStates: {}, simIndex: 0, simTimer: null
+};
+
+const storageKey = "codeQuestAcademyProgress";
+const progress = loadProgress();
+
+async function init() {
+  state.subjects = await fetchJson("data/subjects.json");
+  renderSubjects();
+  bindGlobalEvents();
+  const hash = parseHash();
+  await selectSubject(hash.subject || "c", hash.chapter, hash.lesson, false);
+  if (hash.tab) switchTab(hash.tab);
+}
+
+async function fetchJson(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`Could not load ${path}`);
+  return response.json();
+}
+
+function renderSubjects(filter = "") {
+  const list = document.querySelector("#subject-list");
+  list.textContent = "";
+  state.subjects
+    .filter(subject => subject.name.toLowerCase().includes(filter.toLowerCase()))
+    .forEach(subject => {
+      const button = document.createElement("button");
+      button.className = `subject-btn${subject.id === state.subjectId ? " active" : ""}${subject.available ? "" : " coming"}`;
+      button.innerHTML = `<span aria-hidden="true">${subject.icon}</span>&nbsp; ${subject.name}${subject.available ? "" : " · Soon"}`;
+      button.addEventListener("click", () => {
+        if (!subject.available) {
+          state.subjectId = subject.id;
+          renderSubjects(filter);
+          renderComingSoon(subject);
+        } else selectSubject(subject.id);
+      });
+      list.appendChild(button);
+    });
+  requestAnimationFrame(() => list.querySelector(".active")?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"}));
+}
+
+async function selectSubject(subjectId, chapterId, lessonId, updateHash = true) {
+  state.subjectId = subjectId;
+  const subject = state.subjects.find(item => item.id === subjectId);
+  if (!subject?.available) return renderComingSoon(subject);
+  try {
+    state.course = await fetchJson(`data/courses/${subjectId}/lessons.json`);
+  } catch (error) {
+    return renderLoadError(subject, error);
+  }
+  document.querySelector("#subject-title").textContent = subject.name;
+  document.querySelector("#subject-icon").textContent = subject.icon;
+  document.querySelector("#course-kicker").textContent = subject.category;
+  renderSubjects(document.querySelector("#global-search").value);
+
+  const chapterSelect = document.querySelector("#chapter-select");
+  chapterSelect.textContent = "";
+  state.course.chapters.forEach(chapter => {
+    const option = document.createElement("option");
+    option.value = chapter.id; option.textContent = chapter.title;
+    chapterSelect.appendChild(option);
+  });
+  const chapter = state.course.chapters.find(item => item.id === chapterId) || state.course.chapters[0];
+  chapterSelect.value = chapter.id;
+  renderProgramOptions(chapter, lessonId);
+  if (updateHash) updateHashLink();
+}
+
+function renderProgramOptions(chapter, lessonId) {
+  const programSelect = document.querySelector("#program-select");
+  programSelect.textContent = "";
+  chapter.lessons.forEach(lesson => {
+    const option = document.createElement("option");
+    option.value = lesson.id; option.textContent = `Program ${lesson.number} · ${lesson.title}`;
+    programSelect.appendChild(option);
+  });
+  const lesson = chapter.lessons.find(item => item.id === lessonId) || chapter.lessons[0];
+  programSelect.value = lesson.id;
+  loadLesson(lesson);
+}
+
+function loadLesson(lesson) {
+  state.lesson = lesson;
+  state.selected = [];
+  state.wrong = 0;
+  state.score = 0;
+  state.restarts = 0;
+  state.simIndex = 0;
+  stopSimulation();
+  document.querySelector("#lesson-number").textContent = `PROGRAM ${lesson.number}`;
+  document.querySelector("#lesson-title").textContent = lesson.title;
+  renderGame();
+  renderTheory();
+  renderSimulation();
+  renderPractice();
+  renderQuiz();
+  renderBook();
+  updateHashLink();
+}
+
+function bindGlobalEvents() {
+  document.querySelector("#subject-left").addEventListener("click", () => scrollSubjects(-420));
+  document.querySelector("#subject-right").addEventListener("click", () => scrollSubjects(420));
+  document.querySelector("#global-search").addEventListener("input", event => renderSubjects(event.target.value));
+  document.querySelector("#chapter-select").addEventListener("change", event => {
+    const chapter = state.course.chapters.find(item => item.id === event.target.value);
+    renderProgramOptions(chapter);
+  });
+  document.querySelector("#program-select").addEventListener("change", event => {
+    const chapter = state.course.chapters.find(item => item.id === document.querySelector("#chapter-select").value);
+    const lesson = chapter.lessons.find(item => item.id === event.target.value);
+    loadLesson(lesson);
+  });
+  document.querySelector("#difficulty-select").addEventListener("change", event => {
+    state.difficulty = Number(event.target.value); renderGame();
+  });
+  document.querySelector("#mistake-select").addEventListener("change", event => {
+    state.mistakes = Number(event.target.value); state.wrong = 0; renderGame();
+  });
+  document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => switchTab(tab.dataset.tab)));
+  document.querySelector("#theme-toggle").addEventListener("click", toggleTheme);
+  document.querySelector("#language-toggle").addEventListener("click", () => {
+    const button = document.querySelector("#language-toggle");
+    button.textContent = button.textContent === "EN" ? "हि" : "EN";
+  });
+  document.querySelector("#fullscreen-toggle").addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+  document.querySelector("#progress-open").addEventListener("click", openDashboard);
+  document.querySelector("#progress-close").addEventListener("click", closeDashboard);
+  document.querySelector("#drawer-overlay").addEventListener("click", closeDashboard);
+  window.addEventListener("hashchange", async () => {
+    const hash = parseHash();
+    if (hash.subject && hash.subject !== state.subjectId) await selectSubject(hash.subject, hash.chapter, hash.lesson, false);
+  });
+  if (localStorage.getItem("cq-theme")) document.documentElement.dataset.theme = "dark";
+}
+
+function scrollSubjects(amount) { document.querySelector("#subject-list").scrollBy({left:amount,behavior:"smooth"}); }
+
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === tabName));
+  document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.toggle("active", panel.id === `${tabName}-panel`));
+  updateHashLink();
+}
+
+function renderGame() {
+  const lesson = state.lesson;
+  const panel = document.querySelector("#game-panel");
+  const lives = Math.max(0, state.mistakes - state.wrong);
+  const progress = lesson.lines ? Math.round(state.selected.length / lesson.lines.filter(Boolean).length * 100) : 0;
+  panel.innerHTML = `
+    <div class="game-layout">
+      <article class="lesson-card">
+        <p class="problem-title">Problem statement</p><p class="question">${escapeHtml(lesson.question)}</p>
+        <div class="algorithm"><p class="problem-title">Step-by-step algorithm</p><ol>${lesson.algorithm.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div>
+        <div class="flowchart">${flowchartSvg(lesson.concept)}</div>
+      </article>
+      <article class="game-card">
+        <div class="panel-head"><h3>Arrange the Code</h3><div class="status-pills"><span class="pill danger">♥ ${lives} lives</span><span class="pill">↻ ${state.restarts}</span><span class="pill score">${state.score} XP</span></div></div>
+        <div class="game-body">
+          <div class="code-bank"><h4>Random Code Bank</h4><div id="token-bank" class="token-bank"></div></div>
+          <div class="code-editor"><h4>Student Code Editor <span id="arrange-progress">${progress}%</span></h4><div id="editor-box" class="editor-box"></div>
+            <div class="editor-actions"><button class="action-btn" data-game-action="undo">↶ Undo</button><button class="action-btn" data-game-action="restart">↻ Restart</button><button class="action-btn" data-game-action="hint">💡 Hint</button><button class="action-btn primary" data-game-action="run">▶ Run</button></div>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="mentor"><div class="mentor-avatar">${mentorSvg("welcome")}</div><div class="mentor-copy"><div class="mentor-name">Dr. Vivek Tiwari — Your Virtual Programming Mentor</div><div id="mentor-message" class="mentor-message">Welcome! First understand the logic, then arrange the code.</div></div><div class="mentor-controls"><button id="mentor-speak" title="Speak">🔊</button></div></div>`;
+  buildTokens();
+  renderEditor();
+  panel.querySelectorAll("[data-game-action]").forEach(button => button.addEventListener("click", () => gameAction(button.dataset.gameAction)));
+  panel.querySelector("#mentor-speak")?.addEventListener("click", speakMentor);
+}
+
+function buildTokens() {
+  const lines = state.lesson.lines;
+  let tokens;
+  if (state.difficulty === 1) tokens = lines.map((line, i) => ({id:`t${i}`,text:line||" ",expected:i,blank:!line}));
+  else {
+    tokens = [];
+    lines.forEach((line, lineIndex) => {
+      if (!line) return;
+      const pieces = state.difficulty <= 2 ? splitLineBlock(line, state.difficulty) : line.match(/"(?:[^"\\]|\\.)*"|\/\/.*|\b\d+\b|[A-Za-z_][A-Za-z0-9_]*|[^\s]/g) || [line];
+      pieces.forEach((piece, pieceIndex) => tokens.push({id:`t${lineIndex}-${pieceIndex}`,text:piece,expected:`${lineIndex}:${pieceIndex}`,lineIndex,pieceIndex}));
+    });
+  }
+  if (state.difficulty === 5) {
+    const distractors = [`wrongVar`, `=`, `break;`, `i--`, `printf("x");`, `true`];
+    distractors.slice(0,4).forEach((text,i) => tokens.push({id:`d${i}`,text,expected:null,distractor:true}));
+  }
+  state.bank = shuffle([...tokens]);
+  const bank = document.querySelector("#token-bank");
+  if (!bank) return;
+  bank.textContent = "";
+  state.bank.forEach(token => {
+    const button = document.createElement("button");
+    button.className = "token"; button.textContent = token.text || "↵";
+    button.addEventListener("click", () => selectToken(token));
+    bank.appendChild(button);
+  });
+}
+
+function splitLineBlock(line, level) {
+  if (level === 2) {
+    const parts = line.match(/(?:printf\([^;]+\)|for\s*\([^)]*\)|int\s+\w+|return\s+\d+|#include\s+<[^>]+>)/g);
+    return parts || [line];
+  }
+  return [line];
+}
+
+function selectToken(token) {
+  if (token.distractor) return wrongSelection(token);
+  const expected = state.difficulty === 1 ? state.selected.length : state.selected.length;
+  if (state.difficulty === 1) {
+    if (token.expected !== expected) return wrongSelection(token);
+  } else {
+    const sequence = state.lesson.lines.filter(Boolean).flatMap((line, lineIndex) =>
+      (line.match(/"(?:[^"\\]|\\.)*"|\/\/.*|\b\d+\b|[A-Za-z_][A-Za-z0-9_]*|[^\s]/g) || [line]).map((piece,pieceIndex) => `${lineIndex}:${pieceIndex}`)
+    );
+    if (token.expected !== sequence[expected]) return wrongSelection(token);
+  }
+  state.selected.push(token);
+  state.score += 4;
+  state.bank = state.bank.filter(item => item.id !== token.id);
+  const selectedButton = [...document.querySelectorAll(".token")].find(button => button.textContent === token.text && !button.classList.contains("used"));
+  selectedButton?.remove();
+  setMentor("Excellent! You selected the correct token.", "correct");
+  renderEditor();
+  if (state.difficulty === 1 && state.selected.length >= state.lesson.lines.filter(Boolean).length) {
+    completeChallenge();
+  } else if (state.difficulty > 1) {
+    const sequence = state.lesson.lines.filter(Boolean).flatMap((line, lineIndex) =>
+      (line.match(/"(?:[^"\\]|\\.)*"|\/\/.*|\b\d+\b|[A-Za-z_][A-Za-z0-9_]*|[^\s]/g) || [line]).map((piece,pieceIndex) => `${lineIndex}:${pieceIndex}`)
+    );
+    if (state.selected.length >= sequence.length) completeChallenge();
+  }
+}
+
+function wrongSelection(token) {
+  state.wrong++;
+  setMentor(state.wrong > state.mistakes ? "Don't give up. Try once more." : "Think again. Check the algorithm carefully.", "wrong");
+  const buttons = [...document.querySelectorAll(".token")];
+  const button = buttons.find(item => item.textContent === token.text);
+  button?.classList.add("wrong");
+  setTimeout(() => button?.classList.remove("wrong"), 500);
+  if (state.wrong > state.mistakes) {
+    state.restarts++;
+    state.wrong = 0; state.selected = []; state.score = 0;
+    setTimeout(() => { buildTokens(); renderEditor(); setMentor("The challenge restarted with fresh code. You can try again!", "restart"); }, 650);
+  }
+  renderStatus();
+}
+
+function gameAction(action) {
+  if (action === "undo" && state.selected.length) {
+    const removed = state.selected.pop();
+    state.bank.push(removed); state.score = Math.max(0,state.score-4); setMentor("One step undone. Continue arranging carefully.","welcome"); buildTokens(); renderEditor();
+  }
+  if (action === "restart") {
+    state.restarts++; state.wrong=0; state.selected=[]; state.score=0; setMentor("Challenge restarted. Read the algorithm before choosing.","restart"); buildTokens(); renderEditor();
+  }
+  if (action === "hint") setMentor(state.lesson.hints[Math.floor(Math.random()*state.lesson.hints.length)],"hint");
+  if (action === "run") runChallenge();
+  renderStatus();
+}
+
+function runChallenge() {
+  const complete = state.difficulty === 1
+    ? state.selected.length === state.lesson.lines.filter(Boolean).length
+    : state.selected.length >= 2;
+  if (complete) completeChallenge();
+  else setMentor("Arrange the code first, then run it.","hint");
+}
+
+function completeChallenge() {
+  const key = `${state.subjectId}:${state.lesson.id}:${state.difficulty}`;
+  if (!progress.completed[key]) progress.completed[key] = true, progress.xp += 20, progress.completedCount++;
+  progress.attempts++;
+  saveProgress();
+  state.score += 100;
+  setMentor("Congratulations! You have completed this programming challenge.","success");
+  renderStatus();
+  const editor = document.querySelector("#editor-box");
+  if (editor) editor.innerHTML = highlightedCode(state.lesson.code);
+  document.querySelector("#arrange-progress").textContent = "100%";
+  document.querySelector(".game-card .primary")?.classList.replace("primary","success");
+}
+
+function renderEditor() {
+  const editor = document.querySelector("#editor-box");
+  if (!editor) return;
+  if (!state.selected.length) { editor.innerHTML = `<span class="line-number">1</span><span class="line-code"> </span>`; return; }
+  if (state.difficulty === 1) {
+    const visible = state.selected.map(token => token.text);
+    editor.textContent = visible.join("\n");
+  } else {
+    editor.textContent = state.selected.map(token => token.text).join(" ");
+  }
+  const progress = state.lesson.lines ? Math.min(100, Math.round(state.selected.length / state.lesson.lines.filter(Boolean).length * 100)) : 0;
+  document.querySelector("#arrange-progress").textContent = `${progress}%`;
+}
+
+function renderStatus() {
+  const lives = document.querySelector(".pill.danger");
+  if (lives) lives.textContent = `♥ ${Math.max(0,state.mistakes-state.wrong)} lives`;
+  const restart = document.querySelector(".pill:not(.danger):not(.score)");
+  if (restart) restart.textContent = `↻ ${state.restarts}`;
+  const score = document.querySelector(".pill.score");
+  if (score) score.textContent = `${state.score} XP`;
+}
+
+function setMentor(message, expression) {
+  const text = document.querySelector("#mentor-message");
+  if (text) text.textContent = message;
+  const avatar = document.querySelector(".mentor-avatar");
+  if (avatar) avatar.innerHTML = mentorSvg(expression);
+}
+
+function mentorSvg(expression) {
+  const eye = expression === "wrong" ? "•" : "●";
+  const smile = expression === "success" || expression === "correct" ? "M25 35 Q31 42 37 35" : "M26 38 Q31 35 36 38";
+  return `<svg viewBox="0 0 60 60" role="img" aria-label="Virtual mentor"><circle cx="30" cy="30" r="27" fill="#dbeafe"/><circle cx="30" cy="27" r="17" fill="#f4bf96"/><path d="M14 24 Q16 5 31 8 Q47 7 47 24 Q38 16 14 24" fill="#334155"/><circle cx="23" cy="27" r="2" fill="#334155"/><circle cx="37" cy="27" r="2" fill="#334155"/><path d="${smile}" fill="none" stroke="#334155" stroke-width="2"/><path d="M16 46 Q30 54 44 46 L48 60H12Z" fill="#2563eb"/></svg>`;
+}
+
+function speakMentor() {
+  if (!("speechSynthesis" in window)) return;
+  const message = document.querySelector("#mentor-message")?.textContent;
+  speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(message));
+}
+
+function flowchartSvg(concept) {
+  return `<svg viewBox="0 0 360 200" role="img" aria-label="${escapeHtml(concept)} flowchart">
+    <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker></defs>
+    <rect x="145" y="8" rx="20" width="70" height="28" fill="#dcfce7" stroke="#16a34a"/><text x="180" y="26" text-anchor="middle" font-size="11">Start</text>
+    <path d="M180 36V48" stroke="#64748b" marker-end="url(#arrow)"/>
+    <rect x="125" y="50" width="110" height="34" rx="4" fill="#eaf1ff" stroke="#2563eb"/><text x="180" y="71" text-anchor="middle" font-size="10">Initialize i = 1</text>
+    <path d="M180 84V96" stroke="#64748b" marker-end="url(#arrow)"/>
+    <polygon points="180,98 235,125 180,152 125,125" fill="#fef3c7" stroke="#f59e0b"/><text x="180" y="122" text-anchor="middle" font-size="9">i <= 5?</text>
+    <path d="M235 125H292V70H235" fill="none" stroke="#64748b" marker-end="url(#arrow)"/><text x="258" y="114" font-size="9">Yes</text>
+    <rect x="125" y="166" width="110" height="28" rx="4" fill="#eaf1ff" stroke="#2563eb"/><text x="180" y="184" text-anchor="middle" font-size="9">Print i</text>
+    <path d="M180 152V166" stroke="#64748b" marker-end="url(#arrow)"/>
+    <path d="M125 180H80V125H125" fill="none" stroke="#64748b" marker-end="url(#arrow)"/><text x="94" y="155" font-size="9">Update i</text>
+  </svg>`;
+}
+
+function renderTheory() {
+  const lesson = state.lesson;
+  document.querySelector("#theory-panel").innerHTML = `
+    <article class="theory-card"><div class="theory-hero"><div><p class="problem-title">Illustrated theory · ${escapeHtml(lesson.concept)}</p><h2>01 — Understanding ${escapeHtml(lesson.concept)}</h2><p>A for loop repeats a defined block of instructions while a control variable follows a predictable sequence. It is useful when the number of repetitions is known.</p></div><div class="theory-illustration"><svg width="220" height="150" viewBox="0 0 220 150" role="img" aria-label="Loop visual"><circle cx="38" cy="75" r="20" fill="#2563eb"/><path d="M75 75H160" stroke="#64748b" stroke-width="5" marker-end="url(#arrow2)"/><defs><marker id="arrow2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker></defs><rect x="164" y="45" width="42" height="60" rx="6" fill="#dcfce7" stroke="#16a34a"/><text x="185" y="80" text-anchor="middle" font-size="12">Repeat</text></svg></div></div>
+    <div class="theory-grid"><section class="theory-section"><h3>02 — Real-life story</h3><p>Climbing five steps is a repeated action: move to the next step, count it, and stop after the fifth step.</p></section><section class="theory-section"><h3>03 — Working principle</h3><ol><li>Initialize</li><li>Check condition</li><li>Execute</li><li>Update</li></ol></section><section class="theory-section"><h3>10 — Complete program</h3><pre><code>${escapeHtml(lesson.code)}</code></pre></section></div></article>`;
+}
+
+function renderSimulation() {
+  const lesson = state.lesson;
+  document.querySelector("#simulation-panel").innerHTML = `
+    <article class="simulation-card"><div class="panel-head"><h3>Live execution visualization</h3><span class="pill" id="sim-step">Step 1</span></div>
+      <div class="simulation-stage"><div class="simulation-code" id="simulation-code">${lesson.lines.map((line,i)=>`<div data-sim-line="${i}" class="${i===0?"active-line":""}">${i+1}. ${escapeHtml(line||" ")}</div>`).join("")}</div><div class="simulation-vars" id="simulation-vars"></div></div>
+      <div class="simulation-controls"><button class="action-btn primary" id="sim-run">▶ Run</button><button class="action-btn" id="sim-prev">‹ Previous</button><button class="action-btn" id="sim-next">Next ›</button><button class="action-btn" id="sim-reset">↻ Reset</button></div>
+      <p style="font-size:11px;color:var(--muted)">Educational simulation — not output from an actual compiler.</p></article>`;
+  renderSimStep();
+  document.querySelector("#sim-run").addEventListener("click", runSimulation);
+  document.querySelector("#sim-prev").addEventListener("click", () => {state.simIndex=Math.max(0,state.simIndex-1);renderSimStep();});
+  document.querySelector("#sim-next").addEventListener("click", () => {state.simIndex=Math.min(lesson.simulation.length-1,state.simIndex+1);renderSimStep();});
+  document.querySelector("#sim-reset").addEventListener("click", () => {stopSimulation();state.simIndex=0;renderSimStep();});
+}
+
+function renderSimStep() {
+  const lesson = state.lesson;
+  const step = lesson.simulation[state.simIndex];
+  if (!step) return;
+  document.querySelectorAll("[data-sim-line]").forEach(line => line.classList.toggle("active-line", Number(line.dataset.simLine) === step.line));
+  document.querySelector("#sim-step").textContent = `Step ${state.simIndex+1}`;
+  document.querySelector("#simulation-vars").innerHTML = `<strong>${escapeHtml(step.message)}</strong>${Object.entries(step.vars).map(([key,value])=>`<div class="var-row"><span>${escapeHtml(key)}</span><strong>${escapeHtml(String(value))}</strong></div>`).join("")}`;
+}
+
+function runSimulation() { stopSimulation(); state.simIndex=0; renderSimStep(); state.simTimer=setInterval(()=>{if(state.simIndex>=state.lesson.simulation.length-1)return stopSimulation();state.simIndex++;renderSimStep();},900); }
+function stopSimulation() { if (state.simTimer) clearInterval(state.simTimer); state.simTimer=null; }
+
+function renderPractice() {
+  const lesson = state.lesson;
+  document.querySelector("#practice-panel").innerHTML = `<article class="practice-card"><div class="panel-head"><h3>Independent Practice</h3><span class="pill">Browser editor</span></div><textarea id="practice-editor" class="practice-editor" spellcheck="false">${escapeHtml(lesson.code)}</textarea><div class="editor-actions"><button class="action-btn" id="practice-reset">Reset</button><button class="action-btn primary" id="practice-run">Run sample</button><button class="action-btn" id="practice-copy">Copy</button></div><pre id="practice-output" class="practice-output">Expected output:\n${escapeHtml(lesson.output)}</pre></article>`;
+  document.querySelector("#practice-reset").addEventListener("click",()=>document.querySelector("#practice-editor").value=lesson.code);
+  document.querySelector("#practice-copy").addEventListener("click",()=>navigator.clipboard?.writeText(document.querySelector("#practice-editor").value));
+  document.querySelector("#practice-run").addEventListener("click",()=>{document.querySelector("#practice-output").textContent=`Educational preview — native execution is not available.\n\nExpected output:\n${lesson.output}`});
+}
+
+function renderQuiz() {
+  const quiz = state.lesson.quiz;
+  document.querySelector("#quiz-panel").innerHTML = `<article class="quiz-card"><p class="problem-title">Knowledge check</p><h2>${escapeHtml(quiz.question)}</h2><div id="quiz-options" class="quiz-options">${quiz.options.map((option,i)=>`<button class="quiz-option" data-answer="${i}">${String.fromCharCode(65+i)}. ${escapeHtml(option)}</button>`).join("")}</div><div id="quiz-feedback" class="mentor-message"></div></article>`;
+  document.querySelectorAll("[data-answer]").forEach(button => button.addEventListener("click",()=>answerQuiz(Number(button.dataset.answer))));
+}
+
+function answerQuiz(answer) {
+  const quiz=state.lesson.quiz;
+  document.querySelectorAll("[data-answer]").forEach(button=>{
+    const index=Number(button.dataset.answer);
+    button.classList.toggle("correct",index===quiz.answer);
+    if(index===answer&&index!==quiz.answer) button.classList.add("wrong");
+  });
+  document.querySelector("#quiz-feedback").textContent=`${answer===quiz.answer?"Correct. ":"Not quite. "}${quiz.explanation}`;
+}
+
+function renderBook() {
+  document.querySelector("#book-panel").innerHTML = `<article class="book-card"><div class="panel-head"><h3>Related Book View</h3><span class="pill">PDF unavailable</span></div><div class="book-placeholder"><div><div style="font-size:34px">▤</div><strong>No associated PDF has been provided</strong><p>Add a licensed PDF in assets/books and map it in the lesson JSON.</p></div></div></article>`;
+}
+
+function renderComingSoon(subject) {
+  document.querySelector("#subject-title").textContent=subject.name;
+  document.querySelector("#subject-icon").textContent=subject.icon;
+  document.querySelector("#lesson-title").textContent="Coming Soon";
+  document.querySelector("#lesson-number").textContent=subject.category;
+  document.querySelector("#game-panel").innerHTML=`<article class="theory-card"><div class="theory-hero"><div><p class="problem-title">${escapeHtml(subject.category)}</p><h2>${escapeHtml(subject.name)} lessons are coming soon</h2><p>This subject is preserved in the master catalog. Verified lessons will be added through its modular course JSON file.</p></div><div class="theory-illustration"><div style="font-size:48px">${subject.icon}</div></div></div></article>`;
+  switchTab("game");
+}
+
+function renderLoadError(subject,error) {
+  document.querySelector("#game-panel").innerHTML=`<article class="theory-card"><h2>Lesson unavailable</h2><p>${escapeHtml(error.message)}</p><p>The static site will continue to work when the course file is restored.</p></article>`;
+  switchTab("game");
+}
+
+function openDashboard() {
+  const drawer=document.querySelector("#progress-drawer"),overlay=document.querySelector("#drawer-overlay");
+  const completed=progress.completedCount||0;
+  document.querySelector("#progress-content").innerHTML=`<div class="dashboard-grid"><div class="stat-card"><strong>${completed}</strong><span>Completed challenges</span></div><div class="stat-card"><strong>${progress.xp||0}</strong><span>Total XP</span></div><div class="stat-card"><strong>${progress.attempts||0}</strong><span>Attempts</span></div><div class="stat-card"><strong>${Object.keys(progress.completed).length}</strong><span>Saved completions</span></div></div><p style="font-size:12px;color:var(--muted);margin-top:18px">Progress is browser-specific and stored locally until cloud accounts are implemented.</p><button class="action-btn" id="delete-progress">Delete local progress</button>`;
+  drawer.classList.add("open"); drawer.setAttribute("aria-hidden","false"); overlay.classList.add("open");
+  document.querySelector("#delete-progress").addEventListener("click",()=>{localStorage.removeItem(storageKey);location.reload();});
+}
+function closeDashboard(){document.querySelector("#progress-drawer").classList.remove("open");document.querySelector("#progress-drawer").setAttribute("aria-hidden","true");document.querySelector("#drawer-overlay").classList.remove("open");}
+
+function toggleTheme(){const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";localStorage.setItem("cq-theme",root.dataset.theme==="dark");}
+function parseHash(){const params=new URLSearchParams(location.hash.slice(1));return {subject:params.get("subject"),chapter:params.get("chapter"),lesson:params.get("lesson"),tab:params.get("tab")};}
+function updateHashLink(){if(!state.subjectId||!state.lesson)return;const chapter=document.querySelector("#chapter-select")?.value;location.hash=new URLSearchParams({subject:state.subjectId,chapter:chapter||"basics",lesson:state.lesson.id,tab:state.activeTab}).toString();}
+
+function loadProgress(){try{return JSON.parse(localStorage.getItem(storageKey)||'{"completed":{},"xp":0,"attempts":0,"completedCount":0}')}catch{return {completed:{},xp:0,attempts:0,completedCount:0}}}
+function saveProgress(){localStorage.setItem(storageKey,JSON.stringify(progress))}
+function shuffle(array){for(let i=array.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[array[i],array[j]]=[array[j],array[i]]}return array}
+function escapeHtml(value){const span=document.createElement("span");span.textContent=String(value);return span.innerHTML}
+function highlightedCode(code){return `<pre style="white-space:pre-wrap">${escapeHtml(code)}</pre>`}
+
+init().catch(error=>{document.querySelector("#game-panel").innerHTML=`<article class="theory-card"><h2>Unable to start the app</h2><p>${escapeHtml(error.message)}</p></article>`});
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+}

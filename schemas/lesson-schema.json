@@ -1,0 +1,10 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Code Quest lesson",
+  "type":"object",
+  "required":["subject","chapters"],
+  "properties":{
+    "subject":{"type":"object","required":["id","title","category"]},
+    "chapters":{"type":"array","items":{"type":"object","required":["id","title","lessons"]}}
+  }
+}
