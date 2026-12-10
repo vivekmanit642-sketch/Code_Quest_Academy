@@ -38,44 +38,22 @@
     <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Open curriculum">☰ Curriculum</button>
     <aside class="course-sidebar" id="course-sidebar">
       <div class="sidebar-mobile-head"><strong>Curriculum</strong><button id="sidebar-close" class="icon-btn" aria-label="Close curriculum">×</button></div>
-      <div class="course-heading">
-        <span id="subject-icon" class="subject-icon">C</span>
-        <div><span id="course-kicker">Programming Language</span><h1 id="subject-title">C Programming</h1></div>
-      </div>
-      <label class="concept-search">Search concepts
+      <label class="concept-search">C Topics
         <input id="concept-search" type="search" placeholder="Search this course">
       </label>
       <div id="curriculum-tree" class="curriculum-tree"></div>
       <div class="concept-nav"><button id="concept-prev" class="action-btn">‹ Previous</button><button id="concept-next" class="action-btn">Next ›</button></div>
-      <div class="course-progress"><div><span>Course progress</span><strong id="course-progress">0%</strong></div><div class="progress-track"><span id="course-progress-bar"></span></div></div>
-      <!-- Compatibility selectors remain for deep-link support. -->
-      <label class="select-label" for="chapter-select">Chapter
-        <select id="chapter-select"></select>
-      </label>
-      <label class="select-label" for="program-select">Program
-        <select id="program-select"></select>
-      </label>
-      <div class="course-progress"><div><span>Course progress</span><strong id="course-progress">0%</strong></div><div class="progress-track"><span id="course-progress-bar"></span></div></div>
+      <div class="course-progress"><div><span>Topic progress</span><strong id="course-progress">0%</strong></div><div class="progress-track"><span id="course-progress-bar"></span></div></div>
     </aside>
 
     <section class="lesson-area">
-      <nav id="lesson-breadcrumb" class="lesson-breadcrumb" aria-label="Breadcrumb"></nav>
-      <div class="lesson-toolbar">
-        <div class="lesson-meta"><span id="lesson-number">PROGRAM 01</span><h2 id="lesson-title">Hello World</h2></div>
-        <div class="toolbar-controls">
-          <label>Question <select id="question-select"></select></label>
-          <label>Difficulty <select id="difficulty-select"><option value="1">1 · Beginner</option><option value="2">2 · Easy</option><option value="3">3 · Medium</option><option value="4">4 · Hard</option><option value="5">5 · Expert</option></select></label>
-          <label>Mistakes <select id="mistake-select"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-        </div>
-      </div>
-
       <div id="learning-tabs" class="learning-tabs" role="tablist">
-        <button class="tab active" data-tab="game" role="tab">🎮 Play Game</button>
-        <button class="tab" data-tab="theory" role="tab">📖 Illustrated Theory</button>
-        <button class="tab" data-tab="simulation" role="tab">▶ Live Simulation</button>
-        <button class="tab" data-tab="practice" role="tab">⌨ Independent Practice</button>
-        <button class="tab" data-tab="quiz" role="tab">✓ Quiz</button>
-        <button class="tab" data-tab="book" role="tab">▤ Book View</button>
+        <button class="tab active" data-tab="game" role="tab">Game</button>
+        <button class="tab" data-tab="theory" role="tab">Theory</button>
+        <button class="tab" data-tab="simulation" role="tab">Simulation</button>
+        <button class="tab" data-tab="practice" role="tab">Practice</button>
+        <button class="tab" data-tab="quiz" role="tab">Quiz</button>
+        <button class="tab" data-tab="book" role="tab">PDF</button>
       </div>
 
       <div id="tab-panels">
@@ -96,7 +74,7 @@
   <div id="drawer-overlay" class="drawer-overlay"></div>
 
   <footer>
-    <span>CODE QUEST ACADEMY · Learn • Visualize • Play • Execute • Master</span>
+    <span>Learn • Visualize • Play • Execute • Master</span>
     <span>Static educational edition · Progress is saved in this browser</span>
   </footer>
 

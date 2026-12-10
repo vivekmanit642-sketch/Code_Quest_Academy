@@ -1,13 +1,13 @@
 # C Curriculum Coverage
 
-The C curriculum manifest defines 10 chapters and the concepts listed below.
+The C curriculum contains exactly 10 topic entries. Each topic contains 10 sequential practical questions.
 
 ## Implemented
 - C for-loop game lesson and practical question
 - C for-loop illustrated theory
 - C for-loop educational execution trace
 - C quiz and independent practice workspace
-- Searchable and collapsible C concept tree
+- Searchable and collapsible C topic sidebar
 - Ten practical-question slots for the For Loop master concept
 - Five-question original for-loop assessment
 
@@ -24,4 +24,4 @@ The C curriculum manifest defines 10 chapters and the concepts listed below.
 - Projects and reference material
 
 ## Pending
-Additional concepts require verified practical questions, theory, games, simulations and PDFs.
+Only Topic 01 (Loops) has complete resources for all ten practical questions. Topics 02–10 are reserved for future verified batches.

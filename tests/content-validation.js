@@ -39,9 +39,15 @@ if (!fs.existsSync(curriculumFile)) {
   process.exit(1);
 }
 const curriculum = JSON.parse(fs.readFileSync(curriculumFile,"utf8"));
-if (!Array.isArray(curriculum.chapters) || curriculum.chapters.length < 10) {
+if (!Array.isArray(curriculum.topics) || curriculum.topics.length !== 10) {
   console.error("FAIL: C curriculum manifest is incomplete");
   process.exit(1);
 }
-const conceptCount = curriculum.chapters.reduce((total,chapter)=>total+chapter.concepts.length,0);
-console.log(`PASS: C curriculum manifest validated with ${conceptCount} concepts`);
+const questionCount = curriculum.topics.reduce((total,topic)=>{
+  if (!Array.isArray(topic.questions) || topic.questions.length !== 10) {
+    failures++;
+  }
+  return total+topic.questions.length;
+},0);
+if (failures) process.exit(1);
+console.log(`PASS: C curriculum manifest validated with 10 topics and ${questionCount} questions`);

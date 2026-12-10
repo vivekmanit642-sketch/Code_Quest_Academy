@@ -2,7 +2,7 @@ const state = {
   subjects: [], course: null, lesson: null, subjectId: "c",
   activeTab: "game", difficulty: 1, mistakes: 3, wrong: 0,
   selected: [], bank: [], restarts: 0, score: 0, completed: new Set(), curriculum: null,
-  questionIndex: 0, theoryDepth: "intermediate", language: "en",
+  questionIndex: 0, topicIndex: 0, theoryDepth: "intermediate", language: "en",
   tabStates: {}, simIndex: 0, simTimer: null
 };
 
@@ -56,33 +56,29 @@ async function selectSubject(subjectId, chapterId, lessonId, updateHash = true) 
   } catch (error) {
     return renderLoadError(subject, error);
   }
-  document.querySelector("#subject-title").textContent = subject.name;
-  document.querySelector("#subject-icon").textContent = subject.icon;
-  document.querySelector("#course-kicker").textContent = subject.category;
+  const subjectTitle=document.querySelector("#subject-title");
+  const subjectIcon=document.querySelector("#subject-icon");
+  const courseKicker=document.querySelector("#course-kicker");
+  if(subjectTitle) subjectTitle.textContent=subject.name;
+  if(subjectIcon) subjectIcon.textContent=subject.icon;
+  if(courseKicker) courseKicker.textContent=subject.category;
   renderSubjects(document.querySelector("#global-search").value);
   await renderCurriculum(subjectId);
-
-  const chapterSelect = document.querySelector("#chapter-select");
-  chapterSelect.textContent = "";
-  state.course.chapters.forEach(chapter => {
-    const option = document.createElement("option");
-    option.value = chapter.id; option.textContent = chapter.title;
-    chapterSelect.appendChild(option);
-  });
-  const chapter = state.course.chapters.find(item => item.id === chapterId) || state.course.chapters[0];
-  chapterSelect.value = chapter.id;
+  const chapter = state.course.chapters[0];
   renderProgramOptions(chapter, lessonId);
   if (updateHash) updateHashLink();
 }
 
 function renderProgramOptions(chapter, lessonId) {
   const programSelect = document.querySelector("#program-select");
-  programSelect.textContent = "";
-  chapter.lessons.forEach(lesson => {
-    const option = document.createElement("option");
-    option.value = lesson.id; option.textContent = `Program ${lesson.number} · ${lesson.title}`;
-    programSelect.appendChild(option);
-  });
+  if (programSelect) {
+    programSelect.textContent = "";
+    chapter.lessons.forEach(lesson => {
+      const option = document.createElement("option");
+      option.value = lesson.id; option.textContent = `Program ${lesson.number} · ${lesson.title}`;
+      programSelect.appendChild(option);
+    });
+  }
   const lesson = chapter.lessons.find(item => item.id === lessonId) || chapter.lessons[0];
   programSelect.value = lesson.id;
   loadLesson(lesson);
@@ -91,16 +87,22 @@ function renderProgramOptions(chapter, lessonId) {
 function loadLesson(lesson) {
   state.lesson = lesson;
   state.questionIndex = 0;
+  state.topicIndex = 0;
   state.selected = [];
   state.wrong = 0;
   state.score = 0;
   state.restarts = 0;
   state.simIndex = 0;
   stopSimulation();
-  document.querySelector("#lesson-number").textContent = `PROGRAM ${lesson.number}`;
-  document.querySelector("#lesson-title").textContent = lesson.title;
+  const lessonNumber=document.querySelector("#lesson-number");
+  if(lessonNumber) lessonNumber.textContent=`PROGRAM ${lesson.number}`;
+  const lessonTitle=document.querySelector("#lesson-title");
+  if(lessonTitle) lessonTitle.textContent=lesson.title;
+  if (state.subjectId === "c") {
+    selectLoopQuestion(0);
+    return;
+  }
   renderQuestionSelector();
-  renderBreadcrumb();
   renderGame();
   renderTheory();
   renderSimulation();
@@ -110,47 +112,49 @@ function loadLesson(lesson) {
   updateHashLink();
 }
 
-function getPracticalQuestions() {
-  if (Array.isArray(state.lesson?.practicalQuestions) && state.lesson.practicalQuestions.length) return state.lesson.practicalQuestions;
-  return [
-    {id:"q1",title:"Print numbers from 1 to 5",objective:"Use a counted for loop.",status:"verified"},
-    {id:"q2",title:"Print even numbers",objective:"Update a loop by two.",status:"planned"},
-    {id:"q3",title:"Calculate a natural-number sum",objective:"Accumulate repeated values.",status:"planned"},
-    {id:"q4",title:"Generate a multiplication table",objective:"Combine outer and inner loop values.",status:"planned"},
-    {id:"q5",title:"Calculate factorial",objective:"Multiply values through a loop.",status:"planned"},
-    {id:"q6",title:"Generate a star pattern",objective:"Use nested loops for rows and columns.",status:"planned"},
-    {id:"q7",title:"Track filled bottles",objective:"Simulate a production counter.",status:"planned"},
-    {id:"q8",title:"Create an attendance report",objective:"Count present and absent records.",status:"planned"},
-    {id:"q9",title:"Calculate weekly sales",objective:"Accumulate seven sales values.",status:"planned"},
-    {id:"q10",title:"Generate a number pattern",objective:"Control row and column values.",status:"planned"}
+function selectLoopQuestion(index) {
+  state.questionIndex = index;
+  const base = state.course.chapters[0].lessons.find(item => item.id === "c-loop");
+  const resources = [
+    {title:"Print 1 to 5",code:"#include <stdio.h>\n\nint main(void) {\n    int i;\n    for (i = 1; i <= 5; i++) {\n        printf(\"%d\\n\", i);\n    }\n    return 0;\n}",output:"1\n2\n3\n4\n5",algorithm:["Start","Initialize i to 1","Check i <= 5","Print i","Increase i","Repeat or stop"],question:"Print numbers from 1 to 5 using a for loop.",simulationType:"loop"},
+    {title:"Print even numbers",code:"#include <stdio.h>\n\nint main(void) {\n    int i;\n    for (i = 2; i <= 20; i += 2) {\n        printf(\"%d \", i);\n    }\n    return 0;\n}",output:"2 4 6 8 10 12 14 16 18 20 ",algorithm:["Start","Initialize i to 2","Check i <= 20","Print i","Add 2","Repeat or stop"],question:"Print even numbers from 2 to 20.",simulationType:"loop"},
+    {title:"Sum natural numbers",code:"#include <stdio.h>\n\nint main(void) {\n    int i, sum = 0;\n    for (i = 1; i <= 5; i++) {\n        sum += i;\n    }\n    printf(\"%d\", sum);\n    return 0;\n}",output:"15",algorithm:["Start","Set sum to 0","Initialize i to 1","Check i <= 5","Add i to sum","Update i","Print sum"],question:"Calculate the sum of natural numbers from 1 to 5.",simulationType:"sum"},
+    {title:"Multiplication table",code:"#include <stdio.h>\n\nint main(void) {\n    int i, number = 7;\n    for (i = 1; i <= 10; i++) {\n        printf(\"%d x %d = %d\\n\", number, i, number * i);\n    }\n    return 0;\n}",output:"7 x 1 = 7\n7 x 2 = 14\n...\n7 x 10 = 70",algorithm:["Start","Choose number 7","Initialize i to 1","Check i <= 10","Print number multiplied by i","Update i","Repeat or stop"],question:"Generate the multiplication table for 7.",simulationType:"table"},
+    {title:"Factorial",code:"#include <stdio.h>\n\nint main(void) {\n    int i, number = 5;\n    long long factorial = 1;\n    for (i = 1; i <= number; i++) {\n        factorial *= i;\n    }\n    printf(\"%lld\", factorial);\n    return 0;\n}",output:"120",algorithm:["Start","Set factorial to 1","Initialize i to 1","Check i <= 5","Multiply factorial by i","Update i","Print factorial"],question:"Calculate the factorial of 5.",simulationType:"factorial"},
+    {title:"Sum even numbers",code:"#include <stdio.h>\n\nint main(void) {\n    int i, sum = 0;\n    for (i = 2; i <= 10; i += 2) {\n        sum += i;\n    }\n    printf(\"%d\", sum);\n    return 0;\n}",output:"30",algorithm:["Start","Set sum to 0","Initialize i to 2","Check i <= 10","Add i to sum","Add 2","Print sum"],question:"Calculate the sum of even numbers from 2 to 10.",simulationType:"sum"},
+    {title:"Number pattern",code:"#include <stdio.h>\n\nint main(void) {\n    int row, column;\n    for (row = 1; row <= 5; row++) {\n        for (column = 1; column <= row; column++) {\n            printf(\"%d \", column);\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}",output:"1\n1 2\n1 2 3\n1 2 3 4\n1 2 3 4 5",algorithm:["Start","Initialize row to 1","Check row <= 5","Print columns 1 through row","Move to next row","Repeat or stop"],question:"Print a number pattern with increasing row lengths.",simulationType:"pattern"},
+    {title:"Star pattern",code:"#include <stdio.h>\n\nint main(void) {\n    int row, column;\n    for (row = 1; row <= 5; row++) {\n        for (column = 1; column <= row; column++) {\n            printf(\"*\");\n        }\n        printf(\"\\n\");\n    }\n    return 0;\n}",output:"*\n**\n***\n****\n*****",algorithm:["Start","Initialize row to 1","Check row <= 5","Print row stars","Move to a new line","Repeat or stop"],question:"Print a right-triangle star pattern.",simulationType:"pattern"},
+    {title:"Attendance report",code:"#include <stdio.h>\n\nint main(void) {\n    int student;\n    for (student = 1; student <= 5; student++) {\n        printf(\"Student %d: Present\\n\", student);\n    }\n    return 0;\n}",output:"Student 1: Present\nStudent 2: Present\nStudent 3: Present\nStudent 4: Present\nStudent 5: Present",algorithm:["Start","Initialize student to 1","Check student <= 5","Print a present entry","Update student","Repeat or stop"],question:"Generate a simple attendance report for five students.",simulationType:"loop"},
+    {title:"Weekly sales total",code:"#include <stdio.h>\n\nint main(void) {\n    int day, sales[] = {120, 150, 90, 200, 180, 250, 220};\n    int total = 0;\n    for (day = 0; day < 7; day++) {\n        total += sales[day];\n    }\n    printf(\"%d\", total);\n    return 0;\n}",output:"1210",algorithm:["Start","Store seven sales values","Set total to 0","Visit each day","Add sales to total","Print total"],question:"Calculate the total sales recorded over seven days.",simulationType:"sum"}
   ];
+  const resource = resources[index] || resources[0];
+  state.lesson = {
+    ...base,
+    number:"01",
+    title:resource.title,
+    concept:"For Loop",
+    question:resource.question,
+    algorithm:resource.algorithm,
+    code:resource.code,
+    lines:resource.code.split("\n"),
+    output:resource.output,
+    simulation:[{line:3,vars:{i:"1"},message:resource.question},{line:5,vars:{i:"current value"},message:"Update and repeat"}],
+    quiz:{question:`Which loop construct is used in this ${resource.title.toLowerCase()} program?`,options:["for loop","switch","union","struct"],answer:0,explanation:"The repeated work is controlled by a for loop."}
+  };
+  state.selected=[];state.wrong=0;state.score=0;state.restarts=0;
+  renderQuestionSelector();
+  renderGame();renderTheory();renderSimulation();renderPractice();renderQuiz();renderBook();updateHashLink();
+}
+
+function getPracticalQuestions() {
+  const topic = state.curriculum?.topics?.[state.topicIndex];
+  return topic?.questions || [];
 }
 
 function renderQuestionSelector() {
-  const select = document.querySelector("#question-select");
-  if (!select) return;
-  select.textContent = "";
-  getPracticalQuestions().forEach((question,index) => {
-    const option = document.createElement("option");
-    option.value = String(index);
-    option.textContent = `Q${String(index+1).padStart(2,"0")} · ${question.title}${question.status === "planned" ? " · Planned" : ""}`;
-    select.appendChild(option);
-  });
-  select.value = String(state.questionIndex);
-  select.onchange = event => {
-    state.questionIndex = Number(event.target.value);
-    renderBreadcrumb();
-    const question = getPracticalQuestions()[state.questionIndex];
-    if (question) document.querySelector("#lesson-title").textContent = question.title;
-  };
-}
-
-function renderBreadcrumb() {
-  const subject = state.subjects.find(item => item.id === state.subjectId);
-  const chapter = state.course?.chapters?.find(item => item.id === document.querySelector("#chapter-select")?.value);
   const question = getPracticalQuestions()[state.questionIndex];
-  document.querySelector("#lesson-breadcrumb").innerHTML =
-    `${escapeHtml(subject?.name || "")} <span>›</span> ${escapeHtml(chapter?.title || "")} <span>›</span> <strong>${escapeHtml(question?.title || state.lesson?.title || "")}</strong>`;
+  const title=document.querySelector("#lesson-title");
+  if (question && title) title.textContent = `Q${String(question.number).padStart(2,"0")} · ${question.title}`;
 }
 
 function bindGlobalEvents() {
@@ -170,21 +174,6 @@ function bindGlobalEvents() {
   document.querySelector("#concept-prev")?.addEventListener("click", () => navigateConcept(-1));
   document.querySelector("#concept-next")?.addEventListener("click", () => navigateConcept(1));
   document.querySelector("#global-search").addEventListener("input", event => renderSubjects(event.target.value));
-  document.querySelector("#chapter-select").addEventListener("change", event => {
-    const chapter = state.course.chapters.find(item => item.id === event.target.value);
-    renderProgramOptions(chapter);
-  });
-  document.querySelector("#program-select").addEventListener("change", event => {
-    const chapter = state.course.chapters.find(item => item.id === document.querySelector("#chapter-select").value);
-    const lesson = chapter.lessons.find(item => item.id === event.target.value);
-    loadLesson(lesson);
-  });
-  document.querySelector("#difficulty-select").addEventListener("change", event => {
-    state.difficulty = Number(event.target.value); renderGame();
-  });
-  document.querySelector("#mistake-select").addEventListener("change", event => {
-    state.mistakes = Number(event.target.value); state.wrong = 0; renderGame();
-  });
   document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => switchTab(tab.dataset.tab)));
   document.querySelector("#theme-toggle").addEventListener("click", toggleTheme);
   document.querySelector("#language-toggle").addEventListener("change", event => {
@@ -223,25 +212,27 @@ function renderCurriculumTree(filter = "") {
   if (!tree || !state.curriculum) return;
   const query = filter.trim().toLowerCase();
   tree.textContent = "";
-  state.curriculum.chapters.forEach((chapter, chapterIndex) => {
-    const concepts = chapter.concepts.filter(concept => !query || concept.title.toLowerCase().includes(query));
-    if (!concepts.length) return;
+  state.curriculum.topics.forEach((topic, topicIndex) => {
+    if (query && !topic.title.toLowerCase().includes(query) && !topic.questions.some(question => question.title.toLowerCase().includes(query))) return;
     const section = document.createElement("div");
-    section.className = `chapter${chapterIndex === 0 ? " open" : ""}`;
-    section.innerHTML = `<button class="chapter-row">${escapeHtml(chapter.title)}<span>⌄</span></button><div class="concept-list"></div>`;
+    section.className = `chapter${topicIndex === state.topicIndex ? " open" : ""}`;
+    section.innerHTML = `<button class="chapter-row">${String(topic.number).padStart(2,"0")} · ${escapeHtml(topic.title)}<span>⌄</span></button><div class="concept-list"></div>`;
     const list = section.querySelector(".concept-list");
-    concepts.forEach(concept => {
+    topic.questions.forEach((question, questionIndex) => {
       const button = document.createElement("button");
-      button.className = `concept-button${state.lesson?.concept === concept.title ? " active" : ""}`;
-      button.textContent = concept.title;
+      button.className = `concept-button${topicIndex === state.topicIndex && questionIndex === state.questionIndex ? " active" : ""}`;
+      button.textContent = `${String(question.number).padStart(2,"0")} · ${question.title}`;
       button.addEventListener("click", () => {
         section.classList.add("open");
-        if (concept.lessonId && state.course?.chapters?.[0]?.lessons?.find(lesson => lesson.id === concept.lessonId)) {
-          loadLesson(state.course.chapters[0].lessons.find(lesson => lesson.id === concept.lessonId));
+        state.topicIndex = topicIndex;
+        state.questionIndex = questionIndex;
+        if (topic.status === "complete" && topicIndex === 0) {
+          selectLoopQuestion(questionIndex);
         } else {
-          renderConceptPlaceholder(concept);
+          renderConceptPlaceholder(topic, question);
         }
         document.querySelector("#course-sidebar").classList.remove("open");
+        renderCurriculumTree(filter);
       });
       list.appendChild(button);
     });
@@ -252,21 +243,19 @@ function renderCurriculumTree(filter = "") {
 
 function navigateConcept(direction) {
   if (!state.curriculum) return;
-  const concepts = state.curriculum.chapters.flatMap(chapter => chapter.concepts);
-  const currentIndex = concepts.findIndex(concept => concept.title === state.lesson?.concept);
-  const nextIndex = Math.max(0, Math.min(concepts.length - 1, (currentIndex < 0 ? 0 : currentIndex) + direction));
-  const concept = concepts[nextIndex];
-  if (!concept) return;
-  if (concept.lessonId && state.course?.chapters?.[0]?.lessons?.find(lesson => lesson.id === concept.lessonId)) {
-    loadLesson(state.course.chapters[0].lessons.find(lesson => lesson.id === concept.lessonId));
-  } else renderConceptPlaceholder(concept);
+  const topic = state.curriculum.topics[state.topicIndex];
+  const nextIndex = Math.max(0, Math.min(topic.questions.length - 1, state.questionIndex + direction));
+  if (topic.status === "complete") {
+    state.questionIndex = nextIndex;
+    selectLoopQuestion(nextIndex);
+  } else renderConceptPlaceholder(topic, topic.questions[nextIndex]);
   renderCurriculumTree(document.querySelector("#concept-search")?.value || "");
 }
 
-function renderConceptPlaceholder(concept) {
-  document.querySelector("#lesson-number").textContent = "C CONCEPT";
-  document.querySelector("#lesson-title").textContent = concept.title;
-  document.querySelector("#game-panel").innerHTML = `<article class="theory-card"><p class="problem-title">Original practical concept</p><h2>${escapeHtml(concept.title)}</h2><p>${escapeHtml(concept.description)}</p><p style="color:var(--muted)">Verified program, quiz and complete simulation content are planned for this concept.</p></article>`;
+function renderConceptPlaceholder(topic, question) {
+  const title=document.querySelector("#lesson-title");
+  if(title) title.textContent = `Q${String(question.number).padStart(2,"0")} · ${question.title}`;
+  document.querySelector("#game-panel").innerHTML = `<article class="theory-card"><h3>${escapeHtml(topic.title)}</h3><p>${escapeHtml(question.title)} content is planned for a future development batch.</p></article>`;
   switchTab("game");
 }
 
@@ -283,31 +272,36 @@ function renderGame() {
   const lives = Math.max(0, state.mistakes - state.wrong);
   const progress = lesson.lines ? Math.round(state.selected.length / lesson.lines.filter(Boolean).length * 100) : 0;
   panel.innerHTML = `
+    <div class="question-heading"><span>Q${String(state.questionIndex+1).padStart(2,"0")}</span><strong>${escapeHtml(lesson.question)}</strong></div>
+    <div class="game-settings">
+      <label>Difficulty<select id="game-difficulty"><option value="1" ${state.difficulty===1?"selected":""}>1 · Beginner</option><option value="2" ${state.difficulty===2?"selected":""}>2 · Easy</option><option value="3" ${state.difficulty===3?"selected":""}>3 · Medium</option><option value="4" ${state.difficulty===4?"selected":""}>4 · Hard</option><option value="5" ${state.difficulty===5?"selected":""}>5 · Expert</option></select></label>
+      <label>Mistakes<select id="game-mistakes"><option ${state.mistakes===0?"selected":""}>0</option><option ${state.mistakes===1?"selected":""}>1</option><option ${state.mistakes===2?"selected":""}>2</option><option ${state.mistakes===3?"selected":""}>3</option><option ${state.mistakes===4?"selected":""}>4</option><option ${state.mistakes===5?"selected":""}>5</option></select></label>
+    </div>
     <div class="game-layout">
       <div class="game-column left-column">
         <article class="lesson-card algorithm-panel">
-          <div class="game-panel-head"><h3>01 · Algorithm</h3><button class="collapse-btn" aria-label="Collapse algorithm">−</button></div>
-          <p class="problem-title">Problem statement</p><p class="question">${escapeHtml(lesson.question)}</p>
+          <div class="game-panel-head"><h3>Algorithm</h3><button class="collapse-btn" aria-label="Collapse algorithm">−</button></div>
           <div class="algorithm"><ol>${lesson.algorithm.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div>
         </article>
         <article class="lesson-card flowchart-panel">
-          <div class="game-panel-head"><h3>02 · Flowchart</h3><button class="collapse-btn" aria-label="Collapse flowchart">−</button></div>
+          <div class="game-panel-head"><h3>Flowchart</h3><button class="collapse-btn" aria-label="Collapse flowchart">−</button></div>
           <div class="flowchart">${flowchartSvg(lesson.concept)}</div>
         </article>
       </div>
       <div class="game-column right-column">
         <article class="game-card code-bank-panel">
-          <div class="game-panel-head"><h3>03 · Random Code Bank</h3><div class="status-pills"><span class="pill danger">♥ ${lives}</span><span class="pill">↻ ${state.restarts}</span><span class="pill score">${state.score} XP</span></div></div>
+          <div class="game-panel-head"><h3>Random Code Bank</h3><div class="status-pills"><span class="pill danger">♥ ${lives}</span><span class="pill">↻ ${state.restarts}</span><span class="pill score">${state.score} XP</span></div></div>
           <div id="token-bank" class="token-bank"></div>
         </article>
         <article class="game-card code-editor-panel">
-          <div class="game-panel-head"><h3>04 · Student Code Editor</h3><span class="pill" id="arrange-progress">${progress}%</span></div>
+          <div class="game-panel-head"><h3>Code Editor</h3><span class="pill" id="arrange-progress">${progress}%</span></div>
           <div id="editor-box" class="editor-box"></div>
-          <div class="editor-actions"><button class="action-btn" data-game-action="undo">↶ Undo</button><button class="action-btn" data-game-action="restart">↻ Restart</button><button class="action-btn" data-game-action="hint">💡 Hint</button><button class="action-btn primary" data-game-action="run">▶ Run Simulation</button></div>
+          <div class="editor-actions"><button class="action-btn" data-game-action="undo">Undo</button><button class="action-btn" data-game-action="hint">Hint</button></div>
         </article>
       </div>
     </div>
-    <div class="mentor"><div class="mentor-avatar">${mentorSvg("welcome")}</div><div class="mentor-copy"><div class="mentor-name">Dr. Vivek Tiwari — Your Virtual Programming Mentor</div><div id="mentor-message" class="mentor-message">Welcome! First understand the logic, then arrange the code.</div></div><div class="mentor-controls"><button id="mentor-speak" title="Speak">🔊</button></div></div>`;
+    <div class="game-navigation"><button class="action-btn" data-game-action="previous">Previous</button><button class="action-btn" data-game-action="restart">Restart</button><button class="action-btn primary" data-game-action="run">Run</button><button class="action-btn" data-game-action="next">Next</button></div>
+    <div class="mentor"><div class="mentor-avatar">${mentorSvg("welcome")}</div><div class="mentor-copy"><div class="mentor-name">Dr. Vivek Tiwari — Virtual Mentor</div><div id="mentor-message" class="mentor-message">Welcome! First understand the logic, then arrange the code.</div></div><div class="mentor-controls"><button id="mentor-speak" title="Speak">🔊</button></div></div>`;
   buildTokens();
   renderEditor();
   panel.querySelectorAll("[data-game-action]").forEach(button => button.addEventListener("click", () => gameAction(button.dataset.gameAction)));
@@ -315,13 +309,21 @@ function renderGame() {
     const card = button.closest(".lesson-card");
     card.classList.toggle("collapsed");
   }));
+  panel.querySelector("#game-difficulty")?.addEventListener("change", event => {
+    state.difficulty=Number(event.target.value);renderGame();
+  });
+  panel.querySelector("#game-mistakes")?.addEventListener("change", event => {
+    state.mistakes=Number(event.target.value);state.wrong=0;renderGame();
+  });
   panel.querySelector("#mentor-speak")?.addEventListener("click", speakMentor);
 }
 
 function buildTokens() {
   const lines = state.lesson.lines;
   let tokens;
-  if (state.difficulty === 1) tokens = lines.map((line, i) => ({id:`t${i}`,text:line||" ",expected:i,blank:!line}));
+  if (state.difficulty === 1) {
+    tokens = lines.filter(line => line.trim()).map((line, i) => ({id:`t${i}`,text:line,expected:i,blank:false}));
+  }
   else {
     tokens = [];
     lines.forEach((line, lineIndex) => {
@@ -398,6 +400,14 @@ function wrongSelection(token) {
 }
 
 function gameAction(action) {
+  if (action === "previous") {
+    if (state.questionIndex > 0) selectLoopQuestion(state.questionIndex - 1);
+    else setMentor("This is the first question.","welcome");
+  }
+  if (action === "next") {
+    if (state.questionIndex < 9) selectLoopQuestion(state.questionIndex + 1);
+    else setMentor("This is the last question in Topic 01.","welcome");
+  }
   if (action === "undo" && state.selected.length) {
     const removed = state.selected.pop();
     state.bank.push(removed); state.score = Math.max(0,state.score-4); setMentor("One step undone. Continue arranging carefully.","welcome"); buildTokens(); renderEditor();
@@ -618,10 +628,12 @@ function renderBook() {
 }
 
 function renderComingSoon(subject) {
-  document.querySelector("#subject-title").textContent=subject.name;
-  document.querySelector("#subject-icon").textContent=subject.icon;
-  document.querySelector("#lesson-title").textContent="Coming Soon";
-  document.querySelector("#lesson-number").textContent=subject.category;
+  const subjectTitle=document.querySelector("#subject-title");
+  const subjectIcon=document.querySelector("#subject-icon");
+  const lessonTitle=document.querySelector("#lesson-title");
+  if(subjectTitle) subjectTitle.textContent=subject.name;
+  if(subjectIcon) subjectIcon.textContent=subject.icon;
+  if(lessonTitle) lessonTitle.textContent="Coming Soon";
   document.querySelector("#game-panel").innerHTML=`<article class="theory-card"><div class="theory-hero"><div><p class="problem-title">${escapeHtml(subject.category)}</p><h2>${escapeHtml(subject.name)} lessons are coming soon</h2><p>This subject is preserved in the master catalog. Verified lessons will be added through its modular course JSON file.</p></div><div class="theory-illustration"><div style="font-size:48px">${subject.icon}</div></div></div></article>`;
   switchTab("game");
 }
@@ -642,7 +654,7 @@ function closeDashboard(){document.querySelector("#progress-drawer").classList.r
 
 function toggleTheme(){const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";localStorage.setItem("cq-theme",root.dataset.theme==="dark");}
 function parseHash(){const params=new URLSearchParams(location.hash.slice(1));return {subject:params.get("subject"),chapter:params.get("chapter"),lesson:params.get("lesson"),tab:params.get("tab")};}
-function updateHashLink(){if(!state.subjectId||!state.lesson)return;const chapter=document.querySelector("#chapter-select")?.value;location.hash=new URLSearchParams({subject:state.subjectId,chapter:chapter||"basics",lesson:state.lesson.id,tab:state.activeTab}).toString();}
+function updateHashLink(){if(!state.subjectId||!state.lesson)return;location.hash=new URLSearchParams({subject:state.subjectId,topic:`topic-${String(state.topicIndex+1).padStart(2,"0")}`,question:String(state.questionIndex+1),lesson:state.lesson.id,tab:state.activeTab}).toString();}
 
 function loadProgress(){try{return JSON.parse(localStorage.getItem(storageKey)||'{"completed":{},"xp":0,"attempts":0,"completedCount":0}')}catch{return {completed:{},xp:0,attempts:0,completedCount:0}}}
 function saveProgress(){localStorage.setItem(storageKey,JSON.stringify(progress))}

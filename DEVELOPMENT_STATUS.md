@@ -3,7 +3,7 @@
 ## Completed
 - Responsive application shell and sticky subject navigation.
 - Master subject catalog with unavailable courses isolated from the primary navigation.
-- Complete C concept manifest across 10 chapters.
+- C sidebar contains exactly 10 topics and 100 sequential question entries.
 - Searchable, expandable curriculum sidebar with mobile drawer behavior.
 - Four separated game panels: algorithm, flowchart, code bank and code editor.
 - Modular JSON course loading for C, Python and MATLAB.
@@ -13,7 +13,8 @@
 - Illustrated theory, execution-style simulation, practice editor, quiz and PDF placeholder.
 - Light/dark theme, language control, fullscreen and progress dashboard.
 - Browser-local progress, export-ready architecture and deep-link hashes.
-- C curriculum manifest validated with 69 concepts across 10 chapters.
+- C curriculum sidebar simplified to exactly 10 topics with 10 sequential questions each.
+- Topic 01 contains ten original loop practical resources.
 - JavaScript and JSON validation passed after the UI upgrade.
 - Primary subject navigation updated with W3Schools-style names and separated engineering labs.
 - Practical-question selector added to the For Loop master concept.
